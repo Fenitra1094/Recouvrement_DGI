@@ -28,8 +28,9 @@ public class RelanceProperties {
     @NotNull @PositiveOrZero private Long joursRetardMinimum;
     @NotNull @PositiveOrZero private BigDecimal montantMinimum;
     @NotNull @PositiveOrZero private Long delaiEntreDeuxRelancesJours;
-    @NotNull private Boolean inclureEcheanciers;
     @NotNull @PositiveOrZero private Long miseEnDemeureApres;
+    /** Délai de régularisation accordé par la mise en demeure (jours). */
+    @NotNull @Positive private Long delaiRegularisationJours;
     @NotNull @Positive private Integer tailleLot;
     /** Obligations NON DÉCLARÉES : seules celles dont la date limite tombe à partir de ce jour sont signalées. */
     @NotNull private LocalDate obligationsAttenduesDepuis;
@@ -72,11 +73,11 @@ public class RelanceProperties {
     public long getDelaiEntreDeuxRelancesJours() { return delaiEntreDeuxRelancesJours; }
     public void setDelaiEntreDeuxRelancesJours(Long delai) { this.delaiEntreDeuxRelancesJours = delai; }
 
-    public boolean isInclureEcheanciers() { return inclureEcheanciers; }
-    public void setInclureEcheanciers(Boolean inclureEcheanciers) { this.inclureEcheanciers = inclureEcheanciers; }
-
     public long getMiseEnDemeureApres() { return miseEnDemeureApres; }
     public void setMiseEnDemeureApres(Long miseEnDemeureApres) { this.miseEnDemeureApres = miseEnDemeureApres; }
+
+    public long getDelaiRegularisationJours() { return delaiRegularisationJours; }
+    public void setDelaiRegularisationJours(Long jours) { this.delaiRegularisationJours = jours; }
 
     public int getTailleLot() { return tailleLot; }
     public void setTailleLot(Integer tailleLot) { this.tailleLot = tailleLot; }

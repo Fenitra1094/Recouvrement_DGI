@@ -26,7 +26,6 @@ public record JournalRelancesDTO(
             long joursRetardMinimum,
             BigDecimal montantMinimum,
             long delaiEntreDeuxRelancesJours,
-            boolean inclureEcheanciers,
             long miseEnDemeureApres,
             boolean emailActif,
             boolean compteEnvoiConfigure,

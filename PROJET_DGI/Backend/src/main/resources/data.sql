@@ -18,7 +18,6 @@ DELETE FROM regime_fiscaux WHERE id_regime_fiscaux = 3;
 -- 1. SEED REFERENTIELS
 INSERT INTO statuts_contribuable (id_statuts_contribuable, code, libelle) VALUES
 (1, 'ACTIF', 'Actif / En activité'),
-(2, 'EN_VEILLEUSE', 'Mise en veilleuse'),
 (3, 'CESSATION', 'Cessation d''activité')
 ON CONFLICT (id_statuts_contribuable) DO UPDATE SET code = EXCLUDED.code, libelle = EXCLUDED.libelle;
 
@@ -69,7 +68,7 @@ ON CONFLICT (id_agents_dgi) DO UPDATE SET email = EXCLUDED.email, mot_de_passe =
 -- Adresses email et téléphones réels, pour recevoir les relances pendant les tests
 --   1  ROCHEL     : réel (IR + TVA), 3 obligations en retard
 --   34 HARIMALALA : réel (IR + TVA), 6 obligations en retard
---   35 CARENE     : Impôt Synthétique (IS), en échéancier
+--   35 CARENE     : Impôt Synthétique (IS), IS 2025 payé partiellement
 --   50 DIANA, 51 NJARA : Impôt Synthétique, sans déclaration (prêts pour tester la déclaration et le guichet)
 INSERT INTO contribuables (id_contribuables, nif, raison_sociale, email, telephone, mot_de_passe, chiffre_affaires_annuel, id_statuts_contribuable, id_regime_fiscaux, id_centre_fiscal)
 VALUES
@@ -133,7 +132,7 @@ INSERT INTO dettes (id_dettes, montant_initial, montant_penalites, montant_paye,
 (3, 22000000.00, 2640000.00, 0.00, 24640000.00, 'OUVERTE', CURRENT_TIMESTAMP, 203),
 (4, 25000000.00, 2750000.00, 0.00, 27750000.00, 'OUVERTE', CURRENT_TIMESTAMP, 204),
 (5,  5500000.00,  605000.00, 0.00,  6105000.00, 'OUVERTE', CURRENT_TIMESTAMP, 205),
-(6,  3600000.00,  360000.00, 1000000.00, 2960000.00, 'EN_ECHEANCIER', CURRENT_TIMESTAMP, 302);
+(6,  3600000.00,  360000.00, 1000000.00, 2960000.00, 'OUVERTE', CURRENT_TIMESTAMP, 302);
 
 -- 5. PAIEMENTS (table paiements de la conception) — chaque paiement règle une déclaration
 -- Les montants sont cohérents avec declaration.statut_paiement = PAYEE et dettes.montant_paye
@@ -157,7 +156,7 @@ INSERT INTO paiements (id_paiements, montant_payes, date_paiement, reference_tra
 (3,  1800000.00, '2026-01-20', 'CHQ-2026-000104',  4, 1, 104),
 -- HARIMALALA : IR 2023 réglé avant la date limite (dernier paiement avant les retards)
 (4, 38000000.00, '2024-05-14', 'VIR-2024-000200',  1, 1, 200),
--- CARENE : IS 2024 payé par mobile money, IS 2025 en échéancier (2 mensualités versées)
+-- CARENE : IS 2024 payé par mobile money, IS 2025 payé partiellement (2 versements)
 (5,  1200000.00, '2025-03-30', 'MM-2025-000301',   2, 1, 301),
 (6,   500000.00, '2026-02-27', 'MM-2026-000302A',  2, 1, 302),
 (7,   500000.00, '2026-03-30', 'ESP-2026-000302B', 3, 1, 302);
@@ -215,7 +214,7 @@ LEFT JOIN LATERAL (
 ) r ON TRUE
 WHERE d.date_limite_paiement < CURRENT_DATE
   AND UPPER(d.statut_paiement) NOT IN ('PAYEE', 'EN_ATTENTE_ENCAISSEMENT')
-  AND COALESCE(UPPER(dt.statut), 'OUVERTE') NOT IN ('SOLDEE', 'EN_ATTENTE_TRAITEMENT')
+  AND COALESCE(UPPER(dt.statut), 'OUVERTE') <> 'SOLDEE'
 
 UNION ALL
 

@@ -217,7 +217,7 @@ Renvoie `true` si `date` est strictement après `limite`. Sert pour « déposée
 |---|---|---|
 | **BAKO SARL** (quincaillerie, IR) | IR 2025 : 12 500 000 le 29/04/2025 (virement) ; TVA déc. 2025 : 6 100 000 le 15/01/2026 (virement) ; IRSA déc. 2025 : 1 800 000 le **20/01/2026** (chèque) | Un paiement **hors délai** (IRSA, 5 jours après la limite du 15/01) |
 | **FY SA** (import-distribution, IS) | IS 2023 : 38 000 000 le 14/05/2024 (virement) — déclaration 200 ajoutée | Un bon payeur en 2024, qui a ensuite cessé de payer : tout le reste est « Non payée » |
-| **DIAMONDRA ET FILS** (épicerie, ISYN) | ISYN 2024 : 1 200 000 le 30/03/2025 (mobile money) ; ISYN 2025 : 500 000 le 27/02/2026 (mobile money) + 500 000 le 30/03/2026 (espèces) | Un **paiement partiel** en plusieurs versements (échéancier) |
+| **DIAMONDRA ET FILS** (épicerie, ISYN) | ISYN 2024 : 1 200 000 le 30/03/2025 (mobile money) ; ISYN 2025 : 500 000 le 27/02/2026 (mobile money) + 500 000 le 30/03/2026 (espèces) | Un **paiement partiel** en plusieurs versements |
 
 Les montants sont **cohérents avec le tableau de bord** : par exemple BAKO a 15 075 000 Ar de principal non réglé sur les deux pages, et DIAMONDRA 1 000 000 Ar payé sur l'ISYN 2025 (= `dettes.montant_paye`).
 

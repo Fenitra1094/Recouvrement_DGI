@@ -147,7 +147,6 @@ SELECT * FROM v_obligations_a_relancer;
 | 31 | `relance.jours-retard-minimum` | `1` | Retard minimum avant relance |
 | 33 | `relance.montant-minimum` | `0` | Reste dû minimum (Ar) |
 | 35 | `relance.delai-entre-deux-relances-jours` | `7` | Anti-spam : pas deux relances de la même dette dans ce délai (`0` seulement pour les tests) |
-| 37 | `relance.inclure-echeanciers` | `true` | Relancer aussi les échéanciers en retard |
 | 44 | `relance.mise-en-demeure-apres` | `2` | Après 2 relances, on passe en mise en demeure |
 | 51 | `relance.taille-lot` | `500` | Nombre de contribuables traités par transaction (voir 2.2) |
 | 60 | `relance.email.actif` | `true` | Envoyer l'email ou non. Les destinataires viennent de la base (`contribuables.email`), jamais de ce fichier |
@@ -207,7 +206,7 @@ C'est calculé dans `DashboardService.calculerEcheance()` (ligne 146) : nombre d
 
 Le mois prochain, les pénalités passent à 20 mois (9 000 000 Ar) et le total à 54 000 000 Ar.
 
-**Carene, ISYN 2025 :** en échéancier, date limite 31/03/2026, 223 jours de retard, soit 8 mois entamés.
+**Carene, ISYN 2025 :** payé partiellement, date limite 31/03/2026, 223 jours de retard, soit 8 mois entamés.
 
 | | Montant |
 |---|---|

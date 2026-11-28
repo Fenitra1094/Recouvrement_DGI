@@ -13,7 +13,7 @@ CREATE TABLE regime_fiscaux (
 
 CREATE TABLE statuts_contribuable (
    id_statuts_contribuable SERIAL PRIMARY KEY,
-   code VARCHAR(20) NOT NULL UNIQUE,   -- ACTIF, SUSPENDU, CESSATION, VEILLEUSE
+   code VARCHAR(20) NOT NULL UNIQUE,   -- ACTIF, SUSPENDU, CESSATION
    libelle VARCHAR(50) NOT NULL
 );
 
@@ -50,7 +50,7 @@ CREATE TABLE grades (
 
 CREATE TABLE statut_dette (
    id_statut_dette SERIAL PRIMARY KEY,
-   libelle VARCHAR(50) NOT NULL        -- A_PAYER, PAYEE, PARTIELLE, EN_MORATOIRE
+   libelle VARCHAR(50) NOT NULL        -- A_PAYER, PAYEE, PARTIELLE
 );
 
 CREATE TABLE statut_paiement (
@@ -66,16 +66,6 @@ CREATE TABLE statut_validation (
 CREATE TABLE statut_envoi (
    id_statut_envoi SERIAL PRIMARY KEY,
    libelle VARCHAR(50) NOT NULL
-);
-
-CREATE TABLE statut_echeance (
-   id_statut_echeance SERIAL PRIMARY KEY,
-   libelle VARCHAR(50) NOT NULL        -- EN_ATTENTE, PAYEE, EN_RETARD
-);
-
-CREATE TABLE statut_mise_veilleuse (
-   id_statut_mise_veilleuse SERIAL PRIMARY KEY,
-   libelle VARCHAR(50) NOT NULL        -- EN_ATTENTE, APPROUVE, REJETE, EXPIRE
 );
 
 -- ========== COMPTES & STRUCTURE DGI ==========
@@ -223,40 +213,6 @@ CREATE TABLE relance (
    id_dettes INT NOT NULL REFERENCES dettes(id_dettes),
    id_statut_validation INT NOT NULL REFERENCES statut_validation(id_statut_validation),
    id_statut_envoi INT NOT NULL REFERENCES statut_envoi(id_statut_envoi)
-);
-
-CREATE TABLE demandes_echeancier (
-   id_demandes_echeancier SERIAL PRIMARY KEY,
-   date_demande DATE NOT NULL,
-   motif_demande TEXT,
-   nombre_echeances_souhaite INT NOT NULL,
-   motif_decision TEXT,
-   id_statut_validation INT NOT NULL REFERENCES statut_validation(id_statut_validation),
-   id_agents_dgi INT REFERENCES agents_dgi(id_agents_dgi),
-   id_agents_dgi_1 INT REFERENCES agents_dgi(id_agents_dgi),
-   id_dettes INT NOT NULL REFERENCES dettes(id_dettes)
-);
-
-CREATE TABLE echeances_detail (
-   id_echeances_detail SERIAL PRIMARY KEY,
-   numero_echeance INT NOT NULL,
-   montant_a_payer DECIMAL(15,2) NOT NULL,
-   date_echeance DATE NOT NULL,
-   id_statut_echeance INT NOT NULL REFERENCES statut_echeance(id_statut_echeance),
-   id_demandes_echeancier INT NOT NULL REFERENCES demandes_echeancier(id_demandes_echeancier)
-);
-
-CREATE TABLE mises_en_veilleuse (
-   id_mises_en_veilleuse SERIAL PRIMARY KEY,
-   motif TEXT NOT NULL,
-   date_debut DATE NOT NULL,
-   date_fin_prevue DATE NOT NULL,
-   date_fin_effective DATE,
-   justificatif_url VARCHAR(255),
-   id_contribuables INT NOT NULL REFERENCES contribuables(id_contribuables),
-   id_statut_mise_veilleuse INT NOT NULL REFERENCES statut_mise_veilleuse(id_statut_mise_veilleuse),
-   id_agents_dgi INT REFERENCES agents_dgi(id_agents_dgi),
-   id_agents_dgi_1 INT REFERENCES agents_dgi(id_agents_dgi)
 );
 
 CREATE TABLE avis_tiers_detenteur (

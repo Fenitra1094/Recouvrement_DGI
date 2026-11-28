@@ -3,10 +3,10 @@ import { useAuthStore } from '@/stores/auth'
 import LoginDgiView from '../views/auth/LoginDgiView.vue'
 import DashboardDgiView from '../views/dashboard/DashboardDgiView.vue'
 import JournalRelancesView from '../views/relances/JournalRelancesView.vue'
+import MisesEnDemeureView from '../views/relances/MisesEnDemeureView.vue'
 import FicheContribuableView from '../views/contribuables/FicheContribuableView.vue'
-import ValidationEcheancierView from '../views/echeanciers/ValidationEcheancierView.vue'
-import ValidationVeilleuseView from '../views/veilleuse/ValidationVeilleuseView.vue'
 import GestionAtdView from '../views/atd/GestionAtdView.vue'
+import RegimeContribuableView from '../views/contribuables/RegimeContribuableView.vue'
 import EncaissementEspeceView from '../views/paiements/EncaissementEspeceView.vue'
 import ImportBanqueView from '../views/paiements/ImportBanqueView.vue'
 
@@ -17,9 +17,9 @@ const router = createRouter({
     { path: '/login', name: 'login', component: LoginDgiView },
     { path: '/dgi/dashboard', name: 'dashboard-dgi', component: DashboardDgiView, meta: { requiresAuth: true } },
     { path: '/dgi/relances', name: 'relances', component: JournalRelancesView, meta: { requiresAuth: true } },
+    { path: '/dgi/mises-en-demeure', name: 'mises-en-demeure', component: MisesEnDemeureView, meta: { requiresAuth: true } },
     { path: '/dgi/contribuables/:nif?', name: 'fiche-contribuable', component: FicheContribuableView, meta: { requiresAuth: true } },
-    { path: '/dgi/validations-echeanciers', name: 'validations-echeanciers', component: ValidationEcheancierView, meta: { requiresAuth: true } },
-    { path: '/dgi/validations-veilleuse', name: 'validations-veilleuse', component: ValidationVeilleuseView, meta: { requiresAuth: true } },
+    { path: '/dgi/regimes', name: 'regimes', component: RegimeContribuableView, meta: { requiresAuth: true } },
     { path: '/dgi/atd', name: 'atd-dgi', component: GestionAtdView, meta: { requiresAuth: true } },
     { path: '/dgi/paiements-especes', name: 'guichet', component: EncaissementEspeceView, meta: { requiresAuth: true } },
     { path: '/dgi/import-banque', name: 'import-banque', component: ImportBanqueView, meta: { requiresAuth: true } },

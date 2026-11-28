@@ -13,8 +13,7 @@ Le tableau de bord est une **page d'information**. Le contribuable s'y connecte 
 2. **S'il est en règle** : statut vert, orange ou rouge.
 3. **Quelles sont ses prochaines dates limites** : le calendrier.
 
-**On ne paie pas sur cette page.** Le paiement se fait ailleurs : HetraOnline, Mobile Money (e-Hetraphone), ou à la caisse du centre fiscal. La seule action proposée est de **demander un échéancier** quand le contribuable est en retard.
-
+**On ne paie pas sur cette page.** Le paiement se fait ailleurs : HetraOnline, Mobile Money (e-Hetraphone), ou à la caisse du centre fiscal.
 ---
 
 ## 2. Quelques mots de vocabulaire
@@ -124,8 +123,6 @@ Méthode `determinerStatutEcheance` (ligne 175). Les questions sont posées **da
 | Question | Si oui, statut = |
 |---|---|
 | Le reste dû vaut-il 0 ? | `PAYEE` (Réglée) |
-| La dette a-t-elle le statut `EN_ATTENTE_TRAITEMENT` ? | En attente de traitement |
-| La dette a-t-elle le statut `EN_ECHEANCIER` ? | En échéancier |
 | La date limite est-elle dépassée ? | `EN_RETARD` 🔴 |
 | La date limite est-elle dans 7 jours ou moins ? | `ECHEANCE_PROCHE` 🟠 |
 | Sinon | `A_PAYER` (À échoir) |
@@ -135,8 +132,8 @@ Méthode `determinerStatutEcheance` (ligne 175). Les questions sont posées **da
 Méthode `determinerStatutGlobal` (ligne 197). On garde **la situation la plus grave** parmi toutes les déclarations :
 
 ```
-EN_RETARD  >  EN_ATTENTE_TRAITEMENT  >  ECHEANCE_PROCHE  >  EN_ECHEANCIER  >  A_JOUR
-   🔴                 🟠                       🟠                 🟠            🟢
+EN_RETARD  >  NON_DECLAREE  >  ECHEANCE_PROCHE  >  A_JOUR
+   🔴             🔴                🟠            🟢
 ```
 
 Exemple : si une seule déclaration sur dix est en retard, tout le dossier est rouge.
@@ -179,7 +176,7 @@ Ces trois contribuables sont dans `data.sql`. Pour se connecter, l'email ou le N
 | **TVA sept. 2026** | 06/11/2026 | dans 3 jours | 5 200 000 | 0 | **5 200 000** | 🟠 Échéance proche |
 | **TOTAL** | | | **15 075 000** | **795 000** | **15 870 000 Ar** | **🔴 En retard** |
 
-**Ce que voit BAKO.** Un bandeau rouge « Dossier en retard », 3 alertes rouges et 1 alerte orange (la TVA à déclarer dans 3 jours), et un bouton « Demander un échéancier ».
+**Ce que voit BAKO.** Un bandeau rouge « Dossier en retard », 3 alertes rouges et 1 alerte orange (la TVA à déclarer dans 3 jours).
 
 > La TVA de septembre 2026 a une date limite **calculée** : `CURRENT_DATE + 3` (`data.sql`, ligne 75), recalculée à chaque redémarrage du backend. Ainsi, il y a toujours une « échéance proche » à montrer pendant la démonstration.
 
@@ -217,7 +214,7 @@ Ces trois contribuables sont dans `data.sql`. Pour se connecter, l'email ou le N
 
 ---
 
-### 5.3 DIAMONDRA ET FILS — une petite entreprise familiale en échéancier
+### 5.3 DIAMONDRA ET FILS — une petite entreprise familiale qui paie en plusieurs fois
 
 **Sa vie.** Madame Diamondra tient une épicerie de quartier à Analakely avec ses deux fils. Elle vend des produits de première nécessité (riz, savon, pétrole lampant, crédit téléphonique). C'est une petite structure familiale, sans employé déclaré.
 
@@ -230,8 +227,7 @@ Ces trois contribuables sont dans `data.sql`. Pour se connecter, l'email ou le N
 **Ce qui s'est passé.**
 - **ISYN 2024 = 1 200 000 Ar** : payé à temps.
 - **ISYN 2025 = 3 600 000 Ar** : l'épicerie a bien marché, l'impôt a augmenté. Mais Madame Diamondra n'a pas pu tout payer avant le 31/03/2026.
-- Elle a **demandé un échéancier** au centre fiscal. Il a été **accepté** : la dette porte le statut `EN_ECHEANCIER` dans la table `dettes`.
-- Elle a déjà versé **1 000 000 Ar**.
+- Elle a déjà versé **1 000 000 Ar** (paiement partiel en deux versements). La dette reste `OUVERTE` dans la table `dettes`.
 
 **Le calcul au 03/11/2026, avec l'imputation du paiement :**
 
@@ -247,12 +243,10 @@ Paiement de 1 000 000, imputé dans l'ordre :
   1) sur la pénalité :  288 000 → pénalité = 0        (il reste 712 000 à imputer)
   2) sur le principal : 3 600 000 − 712 000 = 2 888 000
 
-Reste dû = 0 + 2 888 000 = 2 888 000 Ar     Statut : 🟠 En échéancier
+Reste dû = 0 + 2 888 000 = 2 888 000 Ar     Statut : 🔴 En retard
 ```
 
-**Ce que voit Diamondra.** Un bandeau orange « Dossier en échéancier », qui lui rappelle que **2 mensualités manquées font rompre l'échéancier**.
-
-> 💬 **Point à discuter avec l'encadreur.** Aujourd'hui, la pénalité continue de courir même quand un échéancier est accordé. En pratique, un échéancier accepté **gèle** souvent les pénalités. C'est une règle métier à trancher avant de coder le module échéancier.
+**Ce que voit Diamondra.** Un bandeau rouge « Dossier en retard » : le paiement partiel réduit le reste dû, mais la pénalité continue de courir tant que la dette n'est pas soldée.
 
 ---
 
@@ -283,11 +277,11 @@ Reste dû = 0 + 2 888 000 = 2 888 000 Ar     Statut : 🟠 En échéancier
 |---|---|---|
 | `Backend/.../service/contribuable/DashboardService.java` | **Réécrit.** Calcule la pénalité de retard (1 % par mois), l'imputation des paiements, les statuts et les alertes. | Avant, il lisait les pénalités telles quelles dans la base, sans calcul, et ignorait les paiements. |
 | `Backend/.../dto/contribuable/DashboardSummaryDTO.java` | Ajout de champs : couleur, alertes, et pour chaque échéance le détail principal / pénalité / payé / reste. | Pour envoyer au front tout ce qu'il doit afficher. |
-| `Backend/.../entity/Dette.java` (ligne 30) | Nouvelle colonne `statut` : `OUVERTE`, `EN_ATTENTE_TRAITEMENT`, `EN_ECHEANCIER`, `SOLDEE`. | Pour savoir si une dette est en échéancier ou en attente d'une décision. |
+| `Backend/.../entity/Dette.java` (ligne 30) | Nouvelle colonne `statut` : `OUVERTE`, `SOLDEE`. | Pour savoir si une dette est soldée. |
 | `Backend/.../repository/DeclarationRepository.java` | `findByContribuableId` renommé en `findByContribuableIdContribuables`. | Le nom ne correspondait pas au champ de l'entité, et le backend plantait au démarrage. |
 | `Backend/src/main/resources/data.sql` | Colonnes inexistantes retirées, statut des dettes ajouté, déclaration 107 (échéance proche) ajoutée, mot de passe `password123` corrigé. | Les données de test n'entraient pas dans la base, et personne ne pouvait se connecter. |
 | `Frontend/CONTRIBUABLE/src/views/contribuable/DashboardView.vue` | **Réécrit.** Appelle la bonne API, affiche le bandeau, les indicateurs, les alertes, le tableau et le calendrier. Plus de bouton « Payer ». | Avant, il appelait une adresse qui n'existait pas, donc la page affichait toujours une erreur. |
-| `Frontend/CONTRIBUABLE/src/layouts/ContribuableLayout.vue` | Emojis remplacés par des icônes. « Demande de Moratoire » devient « Demande d'échéancier ». | Rendu plus professionnel, et vocabulaire aligné sur le cahier des charges. |
+| `Frontend/CONTRIBUABLE/src/layouts/ContribuableLayout.vue` | Emojis remplacés par des icônes. | Rendu plus professionnel. |
 | `Frontend/CONTRIBUABLE/src/router/index.js` | `auth.isLoggedIn` remplacé par `auth.isAuthenticated`. | `isLoggedIn` n'existait pas. |
 
 > **Colonnes qui ne servent plus au calcul :** `declaration.montant_penalites`, `dettes.montant_penalites` et `dettes.solde_restant`. Ces valeurs étaient tapées à la main et ne bougeaient jamais. Elles sont maintenant **recalculées** à chaque affichage. Seuls `dettes.montant_paye` et `dettes.statut` sont encore lus.
@@ -300,11 +294,9 @@ Reste dû = 0 + 2 888 000 = 2 888 000 Ar     Statut : 🟠 En échéancier
 2. **Vérifier l'écran** sur http://localhost:3000 avec `rochelrandriamanntena@gmail.com` / `password123`. Tu dois retrouver les chiffres du tableau de la section 5.1.
 3. **Confirmer avec l'encadreur** :
    - le 1 % par mois s'applique-t-il aussi au **retard de paiement**, et pas seulement au non-dépôt ? (section 4.1)
-   - la pénalité pendant un échéancier : continue-t-elle ou est-elle gelée ? (section 5.3)
    - les seuils ISYN / IR / IS (section 3.1)
 4. **Cocher les lignes 13, 14 et 15** dans la todo.
 5. **Pour changer le taux** : modifier la ligne 30 de `DashboardService.java`, puis relancer avec `--build`.
 
 **Ce qui n'est PAS dans cette tâche** (et viendra plus tard) :
-- Mettre une dette en `EN_ATTENTE_TRAITEMENT` quand le contribuable dépose une demande d'échéancier → **ligne 22**.
 - Empêcher un contribuable de voir le tableau de bord d'un autre NIF : aujourd'hui, tout le monde a accès à tout → **ligne 43 (sécurisation)**.

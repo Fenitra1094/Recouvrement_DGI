@@ -108,16 +108,6 @@
                 <td class="fw-bold">750 000 Ar</td>
                 <td><span class="badge bg-warning text-dark">En attente Chef</span></td>
               </tr>
-              <tr>
-                <td>
-                  <div class="fw-bold">456123789</div>
-                  <small class="text-muted">Société BTP Sarl</small>
-                </td>
-                <td>Demande de Mise en Veilleuse</td>
-                <td>Contribuable</td>
-                <td class="fw-bold">-</td>
-                <td><span class="badge bg-warning text-dark">En attente Chef</span></td>
-              </tr>
             </tbody>
           </table>
         </div>

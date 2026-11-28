@@ -12,7 +12,7 @@ import java.time.LocalDate;
  * @param referenceRemplacee référence du bordereau expiré que celui-ci remplace (null sinon)
  * @param impotDu            impôt déclaré (montant principal de la déclaration)
  * @param penalitesTotales   pénalités de retard dues au jour d'émission, avant imputation des versements
- * @param dejaVerse          total déjà encaissé sur cette déclaration (échéancier, versements antérieurs)
+ * @param dejaVerse          total déjà encaissé sur cette déclaration (versements antérieurs)
  */
 public record BordereauDTO(String reference, String statut, BigDecimal montant,
                            BigDecimal principal, BigDecimal penalites, long joursRetard,

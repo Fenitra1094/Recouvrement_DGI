@@ -11,7 +11,7 @@ public class DashboardSummaryDTO {
     private String regimeFiscal;
     private String centreFiscal;
 
-    // A_JOUR, ECHEANCE_PROCHE, EN_RETARD, EN_ECHEANCIER, EN_ATTENTE_TRAITEMENT
+    // A_JOUR, ECHEANCE_PROCHE, EN_RETARD, NON_DECLAREE
     private String statutGlobal;
     // VERT, ORANGE, ROUGE
     private String couleur;
@@ -83,7 +83,7 @@ public class DashboardSummaryDTO {
         private BigDecimal penalites;
         private BigDecimal montantPaye;
         private BigDecimal resteAPayer;
-        // PAYEE, A_PAYER, ECHEANCE_PROCHE, EN_RETARD, EN_ECHEANCIER, EN_ATTENTE_TRAITEMENT
+        // PAYEE, A_PAYER, ECHEANCE_PROCHE, EN_RETARD
         private String statut;
 
         public EcheanceDTO() {}

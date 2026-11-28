@@ -36,7 +36,22 @@ public class Notification {
     @JoinColumn(name = "id_contribuables", nullable = false)
     private Contribuable contribuable;
 
+    // ---- Mise en demeure uniquement (vides pour une relance simple) ----
+    /** Référence de la lettre de mise en demeure : MED-2026-000062. */
+    @Column(name = "reference_mise_en_demeure", length = 30)
+    private String referenceMiseEnDemeure;
+
+    /** Date jusqu'à laquelle le contribuable peut régulariser ; passé ce jour, le dossier est à poursuivre. */
+    @Column(name = "date_limite_regularisation")
+    private java.time.LocalDate dateLimiteRegularisation;
+
     public Notification() {}
+
+    public String getReferenceMiseEnDemeure() { return referenceMiseEnDemeure; }
+    public void setReferenceMiseEnDemeure(String reference) { this.referenceMiseEnDemeure = reference; }
+
+    public java.time.LocalDate getDateLimiteRegularisation() { return dateLimiteRegularisation; }
+    public void setDateLimiteRegularisation(java.time.LocalDate date) { this.dateLimiteRegularisation = date; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

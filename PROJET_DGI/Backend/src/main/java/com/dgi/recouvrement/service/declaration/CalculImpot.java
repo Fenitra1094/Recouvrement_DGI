@@ -37,6 +37,11 @@ public class CalculImpot {
         return "IS";
     }
 
+    /** Seuil de chiffre d'affaires entre l'IS et le régime du réel (config/impots.properties). */
+    public BigDecimal seuilChiffreAffaires() {
+        return props.getSeuilChiffreAffaires();
+    }
+
     /** Impôts dus par régime (assujettissements créés à l'inscription). */
     public static List<String> impotsDuRegime(String codeRegime) {
         return switch (codeRegime) {

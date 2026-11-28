@@ -26,6 +26,7 @@ public class AuthService {
     @Autowired private AssujettissementRepository assujettissementRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private CalculImpot calculImpot;
+    @Autowired private com.dgi.recouvrement.service.declaration.RattachementCentre rattachementCentre;
 
     // --- CONTRIBUABLE ---
     @Transactional
@@ -51,18 +52,12 @@ public class AuthService {
                 : BigDecimal.ZERO;
         String codeRegime = calculImpot.regime(ca, req.isOptionIr());
 
-        // Centre fiscal de rattachement selon le CA (inchangé)
-        String codeCentre;
-        if (ca.compareTo(new BigDecimal("5000000000")) >= 0) {
-            codeCentre = "DGE_01";
-        } else if (ca.compareTo(new BigDecimal("100000000")) >= 0) {
-            codeCentre = "SRE_TANÀ";
-        } else {
-            codeCentre = "CF_TANÀ_1";
-        }
+        // Centre fiscal de rattachement selon le CA : seuils CF / SRE / DGE dans config/impots.properties
+        String niveauCentre = rattachementCentre.niveauPourCa(ca);
+        CentreFiscal centre = rattachementCentre.centre(niveauCentre, null);
+        if (centre == null) throw new RuntimeException("Aucun centre fiscal de type " + niveauCentre + " n'est ouvert.");
 
         RegimeFiscal regime = regimeFiscalRepository.findByCode(codeRegime).orElseThrow();
-        CentreFiscal centre = centreFiscalRepository.findByCode(codeCentre).orElseThrow();
         StatutContribuable statut = statutContribuableRepository.findByCode("ACTIF").orElseThrow();
 
         // 3. Création — NIF fourni par le contribuable (plus de Random)

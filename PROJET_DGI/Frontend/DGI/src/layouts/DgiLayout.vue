@@ -44,9 +44,18 @@
           <i class="bi bi-people"></i> Fiches Contribuables
         </router-link>
 
+        <!-- Consultable par tous ; les changements sont réservés au chef de centre -->
+        <router-link to="/dgi/regimes" class="sidebar-link" active-class="active">
+          <i class="bi bi-diagram-3"></i> Régime & assujettissements
+        </router-link>
+
         <!-- Relance automatique : consultable par l'agent comme par le chef de centre -->
         <router-link to="/dgi/relances" class="sidebar-link" active-class="active">
           <i class="bi bi-send-exclamation"></i> Relances automatiques
+        </router-link>
+
+        <router-link to="/dgi/mises-en-demeure" class="sidebar-link" active-class="active">
+          <i class="bi bi-exclamation-octagon"></i> Mises en demeure
         </router-link>
 
         <!-- Menu AGENT -->
@@ -64,15 +73,6 @@
 
           <router-link to="/dgi/import-banque" class="sidebar-link" active-class="active">
             <i class="bi bi-file-earmark-spreadsheet"></i> Import Fichier Banque
-          </router-link>
-
-          <router-link to="/dgi/validations-echeanciers" class="sidebar-link" active-class="active">
-            <i class="bi bi-people"></i> Validations échéanciers
-          </router-link>
-
-          <router-link to="/dgi/validations-veilleuse" class="sidebar-link" active-class="active">
-            <i class="bi bi-moon-stars"></i> Mises en Veilleuse
-            <span class="badge bg-warning text-dark ms-auto">2</span>
           </router-link>
 
           <router-link to="/dgi/atd" class="sidebar-link" active-class="active">

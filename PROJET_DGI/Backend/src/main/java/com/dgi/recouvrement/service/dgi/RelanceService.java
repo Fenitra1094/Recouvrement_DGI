@@ -13,6 +13,7 @@ import com.dgi.recouvrement.repository.*;
 import com.dgi.recouvrement.service.EmailService;
 import com.dgi.recouvrement.service.contribuable.CalculEcheance;
 import com.dgi.recouvrement.service.contribuable.NotificationService;
+import com.dgi.recouvrement.util.MisesEnDemeure;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.support.CronExpression;
@@ -96,7 +97,7 @@ public class RelanceService {
         TypeNotification typeRelance;
         Map<String, TypeRelance> niveaux;
         StatutEnvoi enAttente;
-        int contribuablesRelances, relancesCreees, ignoreesDelai, emailsEnAttente, lotsEnErreur;
+        int contribuablesRelances, relancesCreees, ignoreesDelai, ignoreesMiseEnDemeure, emailsEnAttente, lotsEnErreur;
     }
 
     /**
@@ -141,9 +142,9 @@ public class RelanceService {
             }
         }
 
-        log.info("Relance {} : {} contribuable(s), {} relance(s), {} ignorée(s) (délai), {} email(s) en file d'attente{}",
+        log.info("Relance {} : {} contribuable(s), {} relance(s), {} ignorée(s) (délai), {} ignorée(s) (mise en demeure déjà envoyée), {} email(s) en file d'attente{}",
                 declencheur, campagne.contribuablesRelances, campagne.relancesCreees, campagne.ignoreesDelai,
-                campagne.emailsEnAttente, campagne.lotsEnErreur > 0 ? ", " + campagne.lotsEnErreur + " lot(s) en erreur" : "");
+                campagne.ignoreesMiseEnDemeure, campagne.emailsEnAttente, campagne.lotsEnErreur > 0 ? ", " + campagne.lotsEnErreur + " lot(s) en erreur" : "");
         return new ResultatCampagneDTO(campagne.maintenant, declencheur, campagne.contribuablesRelances,
                 campagne.relancesCreees, campagne.ignoreesDelai, campagne.emailsEnAttente, campagne.lotsEnErreur);
     }
@@ -167,6 +168,12 @@ public class RelanceService {
         // Calcul et critères, regroupés par contribuable (la vue est triée par contribuable)
         Map<Integer, List<Candidate>> parContribuable = new LinkedHashMap<>();
         for (ObligationARelancer o : obligations) {
+            // La mise en demeure est le dernier envoi : une fois faite, le système ne relance plus cette obligation
+            // (la suite, ATD ou autre mesure, est décidée par la DGI depuis « Mises en demeure »)
+            if (o.getNbRelances() != null && o.getNbRelances() > props.getMiseEnDemeureApres()) {
+                campagne.ignoreesMiseEnDemeure++;
+                continue;
+            }
             TypeImpots type = typesImpots.get(o.getIdTypeImpots());
             Candidate candidate;
             if (Relance.DECLARATION.equals(o.getNature())) {
@@ -228,8 +235,16 @@ public class RelanceService {
         n.setTypeNotification(campagne.typeRelance);
         n.setDateEnvoi(campagne.maintenant);
         n.setTitre(modele.titre(niveau, impayees, nonDeclarees));
-        n.setMessage(modele.message(niveau, impayees, nonDeclarees, total));
+        n.setMessage(modele.message(niveau, impayees, nonDeclarees, total, props.getDelaiEntreDeuxRelancesJours(), null, null));
         notificationRepository.save(n);
+        if (MisesEnDemeure.NIVEAU.equals(niveau)) {
+            // La référence s'appuie sur l'identifiant : elle n'est connue qu'après l'enregistrement
+            n.setDateLimiteRegularisation(campagne.aujourdHui.plusDays(props.getDelaiRegularisationJours()));
+            n.setReferenceMiseEnDemeure(MisesEnDemeure.reference(n));
+            n.setMessage(modele.message(niveau, impayees, nonDeclarees, total, props.getDelaiRegularisationJours(),
+                    n.getReferenceMiseEnDemeure(), n.getDateLimiteRegularisation()));
+            notificationRepository.save(n);
+        }
 
         relances.forEach(r -> r.setNotification(n));
         relanceRepository.saveAll(relances);
@@ -240,9 +255,7 @@ public class RelanceService {
     }
 
     private boolean meriteRelance(EcheanceDTO e) {
-        boolean enRetard = "EN_RETARD".equals(e.getStatut())
-                || (props.isInclureEcheanciers() && "EN_ECHEANCIER".equals(e.getStatut()) && e.getJoursRetard() > 0);
-        return enRetard
+        return "EN_RETARD".equals(e.getStatut())
                 && e.getJoursRetard() >= props.getJoursRetardMinimum()
                 && e.getResteAPayer().signum() > 0
                 && e.getResteAPayer().compareTo(props.getMontantMinimum()) >= 0;
@@ -332,7 +345,7 @@ public class RelanceService {
         RelanceProperties.Email email = props.getEmail();
         return new ConfigurationDTO(props.isActive(), props.getPlanification(), decrirePlanification(props.getPlanification()),
                 prochaine, props.getJoursRetardMinimum(), props.getMontantMinimum(), props.getDelaiEntreDeuxRelancesJours(),
-                props.isInclureEcheanciers(), props.getMiseEnDemeureApres(), email.isActif(),
+                props.getMiseEnDemeureApres(), email.isActif(),
                 emailService.estConfigure(), emailService.getCompte());
     }
 

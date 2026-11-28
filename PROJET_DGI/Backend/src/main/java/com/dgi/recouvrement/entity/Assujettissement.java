@@ -29,6 +29,29 @@ public class Assujettissement {
     @JoinColumn(name = "id_contribuables", nullable = false)
     private Contribuable contribuable;
 
+    /**
+     * La ligne couvre-t-elle une période [debut, fin] ? Même règle que la vue de relance :
+     * une ligne close (date_fin) reste active pour les périodes d'avant sa fin, qui restent dues.
+     */
+    public boolean couvre(LocalDate debutPeriode, LocalDate finPeriode) {
+        return Boolean.TRUE.equals(estActif)
+                && !dateDebut.isAfter(finPeriode)
+                && (dateFin == null || !dateFin.isBefore(debutPeriode));
+    }
+
+    /** EN_COURS, A_VENIR (date de début future), TERMINE (date de fin passée) ou ANNULE. */
+    public String etat(LocalDate jour) {
+        if (!Boolean.TRUE.equals(estActif)) return "ANNULE";
+        if (dateDebut.isAfter(jour)) return "A_VENIR";
+        if (dateFin != null && dateFin.isBefore(jour)) return "TERMINE";
+        return "EN_COURS";
+    }
+
+    /** Ouverte = pas encore de date de fin. */
+    public boolean estOuverte() {
+        return Boolean.TRUE.equals(estActif) && dateFin == null;
+    }
+
     // Getters & Setters
     public Integer getIdAssujettissement() { return idAssujettissement; }
     public void setIdAssujettissement(Integer id) { this.idAssujettissement = id; }

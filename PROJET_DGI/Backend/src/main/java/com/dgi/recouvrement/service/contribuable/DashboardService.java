@@ -123,10 +123,6 @@ public class DashboardService {
                     alertes.add(new AlerteDTO("ORANGE", libelle + " : échéance "
                             + (jours == 0 ? "aujourd'hui." : "dans " + jours + " jour(s).")));
                 }
-                case "EN_ATTENTE_TRAITEMENT" -> alertes.add(new AlerteDTO("ORANGE",
-                        libelle + " : demande d'échéancier en attente de traitement par le centre fiscal."));
-                case "EN_ECHEANCIER" -> alertes.add(new AlerteDTO("ORANGE",
-                        libelle + " : en échéancier, respectez les mensualités pour éviter la rupture."));
                 default -> { }
             }
         }
@@ -203,9 +199,9 @@ public class DashboardService {
         return lignes;
     }
 
-    /** Priorité : retard > non déclarée > attente de traitement > échéance proche > échéancier > à jour. */
+    /** Priorité : retard > non déclarée > échéance proche > à jour. */
     private String determinerStatutGlobal(List<EcheanceDTO> echeances) {
-        for (String statut : List.of("EN_RETARD", "NON_DECLAREE", "EN_ATTENTE_TRAITEMENT", "ECHEANCE_PROCHE", "EN_ECHEANCIER")) {
+        for (String statut : List.of("EN_RETARD", "NON_DECLAREE", "ECHEANCE_PROCHE")) {
             if (echeances.stream().anyMatch(e -> statut.equals(e.getStatut()))) {
                 return statut;
             }

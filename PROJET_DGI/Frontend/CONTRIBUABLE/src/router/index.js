@@ -1,11 +1,12 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import DashboardView from '@/views/contribuable/DashboardView.vue'
-import DemandeEcheancierView from '@/views/contribuable/DemandeEcheancierView.vue'
 import NotificationsView from '@/views/contribuable/NotificationsView.vue'
 import HistoriqueView from '@/views/contribuable/HistoriqueView.vue'
-import DemandeVeilleuseView from '@/views/contribuable/DemandeVeilleuseView.vue'
 import DeclarationView from '@/views/contribuable/DeclarationView.vue'
+import StatistiquesView from '@/views/contribuable/StatistiquesView.vue'
+import ProfilView from '@/views/contribuable/ProfilView.vue'
+import AideView from '@/views/contribuable/AideView.vue'
 import LoginView from '@/views/auth/LoginView.vue'
 import RegisterView from '@/views/auth/RegisterView.vue'
 
@@ -32,10 +33,11 @@ const router = createRouter({
     // Pages contribuable (protégées)
     { path: '/contribuable/dashboard', name: 'dashboard', component: DashboardView, meta: { requiresAuth: true } },
     { path: '/contribuable/declarer', name: 'declarer', component: DeclarationView, meta: { requiresAuth: true } },
-    { path: '/contribuable/echeancier', component: DemandeEcheancierView, meta: { requiresAuth: true } },
     { path: '/contribuable/notifications', component: NotificationsView, meta: { requiresAuth: true } },
     { path: '/contribuable/historique', name: 'historique', component: HistoriqueView, meta: { requiresAuth: true } },
-    { path: '/contribuable/DemandeVeilleuse', name: 'DemandeVeilleuse', component: DemandeVeilleuseView, meta: { requiresAuth: true } },
+    { path: '/contribuable/statistiques', name: 'statistiques', component: StatistiquesView, meta: { requiresAuth: true } },
+    { path: '/contribuable/profil', name: 'profil', component: ProfilView, meta: { requiresAuth: true } },
+    { path: '/contribuable/aide', name: 'aide', component: AideView, meta: { requiresAuth: true } },
 
     // Fallback
     { path: '/:pathMatch(.*)*', redirect: '/connexion' },

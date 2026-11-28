@@ -22,66 +22,21 @@
       </div>
     </nav>
 
-    <!-- Menu Secondaire (Pills Bleus) -->
-    <div class="bg-white shadow-sm mb-4 border-bottom">
+    <!-- Menu : onglets soulignés, collés sous l'en-tête -->
+    <div class="menu mb-4">
       <div class="container">
-        <ul class="nav nav-pills py-2 flex-wrap gap-1">
-          <li class="nav-item">
-            <router-link
-              to="/contribuable/dashboard"
-              class="nav-link fw-semibold text-secondary"
-              active-class="active text-white bg-blue-dgi"
-            >
-              <i class="bi bi-grid-1x2 me-2"></i>Tableau de bord
-            </router-link>
-          </li>
-          <li class="nav-item">
-            <router-link
-              to="/contribuable/declarer"
-              class="nav-link fw-semibold text-secondary"
-              active-class="active text-white bg-blue-dgi"
-            >
-              <i class="bi bi-file-earmark-plus me-2"></i>Déclarations
-            </router-link>
-          </li>
-          <li class="nav-item">
-            <router-link
-              to="/contribuable/echeancier"
-              class="nav-link fw-semibold text-secondary"
-              active-class="active text-white bg-blue-dgi"
-            >
-              <i class="bi bi-calendar2-range me-2"></i>Demande d'échéancier
-            </router-link>
-          </li>
-          <li class="nav-item">
-            <router-link
-              to="/contribuable/DemandeVeilleuse"
-              class="nav-link fw-semibold text-secondary"
-              active-class="active text-white bg-blue-dgi"
-            >
-              <i class="bi bi-pause-circle me-2"></i>Mise en veilleuse
-            </router-link>
-          </li>
-          <li class="nav-item">
-            <router-link
-              to="/contribuable/notifications"
-              class="nav-link fw-semibold text-secondary"
-              active-class="active text-white bg-blue-dgi"
-            >
-              <i class="bi bi-bell me-2"></i>Notifications
-              <span v-if="notifications.nonLues" class="badge bg-danger ms-1">{{ notifications.nonLues }}</span>
-            </router-link>
-          </li>
-          <li class="nav-item">
-            <router-link
-              to="/contribuable/historique"
-              class="nav-link fw-semibold text-secondary"
-              active-class="active text-white bg-blue-dgi"
-            >
-              <i class="bi bi-clock-history me-2"></i>Historique
-            </router-link>
-          </li>
-        </ul>
+        <nav class="onglets" aria-label="Menu principal">
+          <router-link v-for="m in MENU" :key="m.to" :to="m.to" class="onglet" active-class="actif">
+            <i :class="['bi', m.icone]"></i>
+            <span>{{ m.libelle }}</span>
+            <span v-if="m.badge && notifications.nonLues" class="pastille">{{ notifications.nonLues }}</span>
+          </router-link>
+          <span class="espace"></span>
+          <router-link to="/contribuable/aide" class="onglet onglet-aide" active-class="actif">
+            <i class="bi bi-question-circle"></i>
+            <span>Aide</span>
+          </router-link>
+        </nav>
       </div>
     </div>
 
@@ -103,6 +58,15 @@ const auth = useAuthStore()
 const notifications = useNotificationsStore()
 
 onMounted(() => notifications.chargerNonLues())
+
+const MENU = [
+  { to: '/contribuable/dashboard', libelle: 'Tableau de bord', icone: 'bi-grid-1x2' },
+  { to: '/contribuable/declarer', libelle: 'Déclarations', icone: 'bi-file-earmark-plus' },
+  { to: '/contribuable/notifications', libelle: 'Relances', icone: 'bi-envelope-exclamation', badge: true },
+  { to: '/contribuable/historique', libelle: 'Historique', icone: 'bi-clock-history' },
+  { to: '/contribuable/statistiques', libelle: 'Statistiques', icone: 'bi-bar-chart-line' },
+  { to: '/contribuable/profil', libelle: 'Mon profil', icone: 'bi-person-vcard' },
+]
 
 function deconnexion() {
   auth.logout()
@@ -127,20 +91,73 @@ function deconnexion() {
   letter-spacing: 0.05em;
 }
 
-.nav-link {
-  border-radius: 8px;
-  padding: 0.5rem 1rem;
-  transition: all 0.2s ease;
+/* ===== Menu : onglets soulignés ===== */
+.menu {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  background: #fff;
+  border-bottom: 1px solid #e6eaf0;
+  box-shadow: 0 1px 3px rgba(15, 42, 74, 0.06);
 }
+.onglets {
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.onglets::-webkit-scrollbar { display: none; }
+.espace { flex: 1; }
 
-.nav-link:hover:not(.active) {
-  background-color: #f1f5f9;
-  color: #0f2a4a !important;
+.onglet {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.95rem 0.9rem 0.85rem;
+  white-space: nowrap;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #64748b;
+  text-decoration: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
+.onglet .bi { font-size: 1rem; color: #94a3b8; transition: color 0.15s ease; }
+.onglet::after {
+  content: '';
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+.onglet:hover { color: #0f2a4a; background: #f8fafc; }
+.onglet:hover .bi { color: #2563eb; }
+.onglet:hover::after { background: #cbd5e1; }
 
-/* Classe de fond actif personnalisée Bleu Ministère */
-.bg-blue-dgi {
-  background-color: #2563eb !important; /* Bleu Roi moderne */
-  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25);
+.onglet.actif { color: #0f2a4a; }
+.onglet.actif .bi { color: #2563eb; }
+.onglet.actif::after { background: #2563eb; }
+
+.onglet:focus-visible { outline: 2px solid #93b4f5; outline-offset: -2px; border-radius: 6px; }
+
+.pastille {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #fee4e2;
+  color: #b42318;
+  font-size: 0.72rem;
+  font-weight: 800;
 }
+.onglet.actif .pastille { background: #b42318; color: #fff; }
+
+.onglet-aide { color: #64748b; font-weight: 500; }
 </style>

@@ -33,6 +33,13 @@ docker exec -it ssif-db psql -U dgi_user -d recouvrement_db
 }
 
 
+
+select c.email, t.libelle
+from contribuables c
+join assujettissement a on a.id_contribuables = c.id_contribuables
+join types_impots t on t.id_types_impots = a.id_types_impots;
+
+
 {
   "email": "rall@gmail.com",
   "motDePasse": "0987654321"
@@ -73,3 +80,11 @@ recouvrement_db=# select * from assujettissement where id_contribuables = 36;
 (1 row)
 
 recouvrement_db=# le debut d'assujettissetissement de Jean Yves est deja en 2024 , mais ici , dans le tableau mise a jour il n'y a vraiment rien 
+
+
+
+collecte izy vente
+deductible izy achat 
+
+asina statistique ,aide ....
+mesurable et 

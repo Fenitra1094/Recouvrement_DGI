@@ -42,7 +42,12 @@ public class ModeleEmailRelance {
         };
     }
 
-    public String message(String niveau, int impayees, int nonDeclarees, BigDecimal total) {
+    /**
+     * @param delaiJours relance simple : délai avant l'étape suivante ; mise en demeure : délai de régularisation
+     * @param referenceMed et dateLimiteRegularisation : mise en demeure uniquement (null sinon)
+     */
+    public String message(String niveau, int impayees, int nonDeclarees, BigDecimal total, long delaiJours,
+                          String referenceMed, LocalDate dateLimiteRegularisation) {
         StringBuilder constat = new StringBuilder();
         if (impayees > 0) {
             constat.append(impayees > 1 ? impayees + " obligations fiscales restent impayées" : "1 obligation fiscale reste impayée")
@@ -57,12 +62,16 @@ public class ModeleEmailRelance {
         }
         return constat + switch (niveau) {
             case "MISE_EN_DEMEURE" -> "Malgré nos relances précédentes, votre situation n'a pas été régularisée. "
-                    + "Vous êtes mis en demeure de la régulariser dans un délai de 8 jours. À défaut, l'administration "
-                    + "pourra engager des mesures de recouvrement forcé, notamment un avis à tiers détenteur (ATD).";
+                    + "Vous êtes mis en demeure de la régulariser dans un délai de " + delaiJours + " jours"
+                    + (dateLimiteRegularisation != null ? ", soit au plus tard le " + LibellesFiscaux.date(dateLimiteRegularisation) : "")
+                    + (referenceMed != null ? " (mise en demeure n° " + referenceMed + ")" : "")
+                    + ". À défaut, l'administration pourra engager des mesures de recouvrement forcé, "
+                    + "notamment un avis à tiers détenteur (ATD).";
             case "RELANCE_2" -> "Malgré notre précédente relance, votre situation n'a pas été régularisée."
-                    + (impayees > 0 ? " Les pénalités de retard continuent de s'appliquer chaque mois (1 % du principal)." : "");
+                    + (impayees > 0 ? " Les pénalités de retard continuent de s'appliquer chaque mois." : "")
+                    + " Sans régularisation dans les " + delaiJours + " jours, une mise en demeure vous sera adressée.";
             default -> "Nous vous invitons à régulariser votre situation dans les meilleurs délais."
-                    + (impayees > 0 ? " Si vous ne pouvez pas payer en une fois, vous pouvez demander un échéancier depuis votre espace." : "");
+                    + " Sans régularisation dans les " + delaiJours + " jours, une deuxième relance vous sera adressée.";
         };
     }
 

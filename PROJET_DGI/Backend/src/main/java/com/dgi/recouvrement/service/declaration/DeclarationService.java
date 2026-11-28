@@ -11,6 +11,7 @@ import com.dgi.recouvrement.repository.AgentDgiRepository;
 import com.dgi.recouvrement.repository.AssujettissementRepository;
 import com.dgi.recouvrement.repository.ContribuableRepository;
 import com.dgi.recouvrement.repository.DeclarationRepository;
+import com.dgi.recouvrement.service.dgi.DossierFiscalService;
 import com.dgi.recouvrement.service.paiement.BordereauService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,11 +34,14 @@ public class DeclarationService {
     private final AgentDgiRepository agentDgiRepository;
     private final AssujettissementRepository assujettissementRepository;
     private final DeclarationRepository declarationRepository;
+    private final DossierFiscalService dossierFiscalService;
 
     public DeclarationService(CalculImpot calculImpot, BordereauService bordereauService,
                               ContribuableRepository contribuableRepository, AgentDgiRepository agentDgiRepository,
                               AssujettissementRepository assujettissementRepository,
-                              DeclarationRepository declarationRepository) {
+                              DeclarationRepository declarationRepository,
+                              DossierFiscalService dossierFiscalService) {
+        this.dossierFiscalService = dossierFiscalService;
         this.calculImpot = calculImpot;
         this.bordereauService = bordereauService;
         this.contribuableRepository = contribuableRepository;
@@ -49,8 +53,12 @@ public class DeclarationService {
     /** Impôts que ce contribuable peut déclarer : ses assujettissements actifs. */
     @Transactional(readOnly = true)
     public List<ImpotDeclarableDTO> impotsDeclarables(String nif) {
+        LocalDate aujourdHui = LocalDate.now();
+        // Un impôt clos reste déclarable pour ses périodes passées ; un impôt qui commence plus tard pas encore
         return assujettissementRepository.findByContribuableAndEstActifTrue(contribuable(nif)).stream()
+                .filter(a -> !a.getDateDebut().isAfter(aujourdHui))
                 .map(Assujettissement::getTypeImpots)
+                .distinct()
                 .map(t -> new ImpotDeclarableDTO(t.getCode(), t.getLibelle(), t.getPeriodicite(),
                         libelleBase(t.getCode()), "TVA".equals(t.getCode())))
                 .toList();
@@ -98,15 +106,23 @@ public class DeclarationService {
     }
 
     private Calcul calculer(Contribuable c, DeclarationRequest r, LocalDate aujourdHui) {
-        TypeImpots type = assujettissementRepository.findByContribuableAndEstActifTrue(c).stream()
-                .map(Assujettissement::getTypeImpots)
-                .filter(t -> t.getCode().equals(r.codeImpot()))
-                .findFirst()
-                .orElseThrow(() -> new RegleMetierException(
-                        "Ce contribuable n'est pas assujetti à l'impôt " + r.codeImpot() + "."));
+        List<Assujettissement> lignes = assujettissementRepository.findByContribuableAndEstActifTrue(c).stream()
+                .filter(a -> a.getTypeImpots().getCode().equals(r.codeImpot()))
+                .toList();
+        if (lignes.isEmpty()) {
+            throw new RegleMetierException("Ce contribuable n'est pas assujetti à l'impôt " + r.codeImpot() + ".");
+        }
+        TypeImpots type = lignes.get(0).getTypeImpots();
 
         boolean mensuel = "MENSUELLE".equalsIgnoreCase(type.getPeriodicite());
         String periode = periode(r, mensuel, aujourdHui);
+        // La période doit tomber dans un assujettissement (changement de régime, fin d'impôt, cessation)
+        LocalDate debut = mensuel ? YearMonth.of(r.annee(), r.mois()).atDay(1) : LocalDate.of(r.annee(), 1, 1);
+        LocalDate fin = mensuel ? YearMonth.of(r.annee(), r.mois()).atEndOfMonth() : LocalDate.of(r.annee(), 12, 31);
+        if (lignes.stream().noneMatch(a -> a.couvre(debut, fin))) {
+            throw new RegleMetierException("Ce contribuable n'est pas assujetti à l'impôt " + type.getCode()
+                    + " pour cette période (voir ses dates d'assujettissement).");
+        }
         if (declarationRepository.existsByContribuableIdContribuablesAndTypeImpotsCodeAndPeriodeAndAnnee(
                 c.getIdContribuables(), type.getCode(), periode, r.annee())) {
             throw new RegleMetierException("Cette période est déjà déclarée pour l'impôt " + type.getCode() + ".");
@@ -141,6 +157,26 @@ public class DeclarationService {
         d.setStatutPaiement(montant.signum() == 0 ? "PAYEE"
                 : aujourdHui.isAfter(dateLimite) ? "EN_RETARD" : "A_PAYER");
         d = declarationRepository.save(d);
+
+        // IS : le CA déclaré met à jour la fiche et peut faire passer au régime du réel (règle automatique)
+        if ("IS".equals(type.getCode()) && r.base() != null) {
+            if (c.getChiffreAffairesAnnuel() == null || r.annee() >= aujourdHui.getYear() - 1) {
+                c.setChiffreAffairesAnnuel(r.base());
+                contribuableRepository.save(c);
+            }
+            dossierFiscalService.verifierPassageAutomatique(c, r.annee(), r.base());
+            dossierFiscalService.verifierCentreAutomatique(c, r.base(), "CA " + r.annee() + " déclaré (IS)");
+        }
+        // TVA : le CA HT cumulé de l'année peut faire passer à un centre supérieur (CF -> SRE -> DGE)
+        if ("TVA".equals(type.getCode())) {
+            final int annee = r.annee();
+            BigDecimal cumul = declarationRepository.findByContribuableNif(c.getNif()).stream()
+                    .filter(x -> x.getTypeImpots() != null && "TVA".equals(x.getTypeImpots().getCode())
+                            && x.getAnnee() != null && x.getAnnee() == annee && x.getBaseImposable() != null)
+                    .map(Declaration::getBaseImposable)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            dossierFiscalService.verifierCentreAutomatique(c, cumul, "CA HT cumulé " + annee + " (déclarations TVA)");
+        }
 
         BordereauDTO bordereau = montant.signum() == 0 ? null
                 : bordereauService.versDto(bordereauService.emettre(d, aujourdHui), aujourdHui, null);

@@ -1,6 +1,8 @@
 package com.dgi.recouvrement.service.contribuable;
 
+import com.dgi.recouvrement.config.RelanceProperties;
 import com.dgi.recouvrement.dto.NotificationDTO;
+import com.dgi.recouvrement.util.MisesEnDemeure;
 import com.dgi.recouvrement.dto.NotificationDTO.EnvoiDTO;
 import com.dgi.recouvrement.dto.NotificationDTO.LigneRelanceDTO;
 import com.dgi.recouvrement.service.declaration.CalculImpot;
@@ -32,15 +34,18 @@ public class NotificationService {
     private final RelanceRepository relanceRepository;
     private final EnvoiNotificationRepository envoiNotificationRepository;
     private final CalculImpot calculImpot;
+    private final RelanceProperties relanceProperties;
 
     public NotificationService(NotificationRepository notificationRepository,
                                RelanceRepository relanceRepository,
                                EnvoiNotificationRepository envoiNotificationRepository,
-                               CalculImpot calculImpot) {
+                               CalculImpot calculImpot,
+                               RelanceProperties relanceProperties) {
         this.notificationRepository = notificationRepository;
         this.relanceRepository = relanceRepository;
         this.envoiNotificationRepository = envoiNotificationRepository;
         this.calculImpot = calculImpot;
+        this.relanceProperties = relanceProperties;
     }
 
     public List<NotificationDTO> getNotificationsByNif(String nif) {
@@ -100,11 +105,15 @@ public class NotificationService {
                             e.getDateEnvoi(), e.getMessageErreur()))
                     .toList();
 
+            boolean miseEnDemeure = plusGrave != null && MisesEnDemeure.NIVEAU.equals(plusGrave.getTypeRelance().getCode());
             return new NotificationDTO(n.getId(), n.getTypeNotification().getCode(), n.getTypeNotification().getLibelle(),
                     plusGrave != null ? plusGrave.getTypeRelance().getCode() : null,
                     plusGrave != null ? plusGrave.getTypeRelance().getLibelle() : null,
                     n.getTitre(), n.getMessage(), n.getDateEnvoi(), n.isEstLue(), n.getDateLecture(),
-                    montantTotal, lignes, envois);
+                    montantTotal,
+                    miseEnDemeure ? MisesEnDemeure.reference(n) : null,
+                    miseEnDemeure ? MisesEnDemeure.dateLimiteRegularisation(n, relanceProperties.getDelaiRegularisationJours()) : null,
+                    lignes, envois);
         }).toList();
     }
 

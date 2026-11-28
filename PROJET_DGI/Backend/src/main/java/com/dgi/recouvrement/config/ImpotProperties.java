@@ -38,6 +38,16 @@ public class ImpotProperties {
         public void setTaux(BigDecimal taux) { this.taux = taux; }
     }
 
+    /** Centre de rattachement : CF sous ce seuil, SRE à partir de ce seuil. */
+    @NotNull @PositiveOrZero private BigDecimal seuilCentreSre;
+    /** Centre de rattachement : DGE à partir de ce seuil. */
+    @NotNull @PositiveOrZero private BigDecimal seuilCentreDge;
+
+    public BigDecimal getSeuilCentreSre() { return seuilCentreSre; }
+    public void setSeuilCentreSre(BigDecimal v) { this.seuilCentreSre = v; }
+    public BigDecimal getSeuilCentreDge() { return seuilCentreDge; }
+    public void setSeuilCentreDge(BigDecimal v) { this.seuilCentreDge = v; }
+
     public BigDecimal getSeuilChiffreAffaires() { return seuilChiffreAffaires; }
     public void setSeuilChiffreAffaires(BigDecimal v) { this.seuilChiffreAffaires = v; }
     public BigDecimal getTauxIs() { return tauxIs; }

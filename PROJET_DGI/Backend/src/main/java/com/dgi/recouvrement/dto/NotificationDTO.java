@@ -22,6 +22,9 @@ public record NotificationDTO(
         boolean estLue,
         LocalDateTime dateLecture,
         BigDecimal montantTotal,
+        // Mise en demeure uniquement (vides sinon)
+        String referenceMiseEnDemeure,
+        LocalDate dateLimiteRegularisation,
         List<LigneRelanceDTO> lignes,
         List<EnvoiDTO> envois
 ) {

@@ -7,8 +7,7 @@
 --
 -- Tables de basee.sql qui ne sont PAS encore dans la base (fonctionnalités pas codées) :
 --   utilisateurs, grades, historiques_grades, affectations_agents, affectations_contribuables,
---   statut_dette, statut_validation, statut_echeance, statut_mise_veilleuse,
---   demandes_echeancier, echeances_detail, mises_en_veilleuse, avis_tiers_detenteur.
+--   statut_dette, statut_validation, avis_tiers_detenteur.
 -- ==========================================================================
 
 
@@ -34,7 +33,7 @@ CREATE TABLE regime_fiscaux (
 
 CREATE TABLE statuts_contribuable (
    id_statuts_contribuable SERIAL PRIMARY KEY,
-   code VARCHAR(20) NOT NULL UNIQUE,   -- ACTIF, EN_VEILLEUSE, CESSATION
+   code VARCHAR(20) NOT NULL UNIQUE,   -- ACTIF, CESSATION
    libelle VARCHAR(50) NOT NULL
 );
 
@@ -167,7 +166,7 @@ CREATE TABLE dettes (
    montant_penalites DECIMAL(15,2),
    montant_paye DECIMAL(15,2),
    solde_restant DECIMAL(15,2) NOT NULL,
-   statut VARCHAR(30),                        -- OUVERTE, EN_ATTENTE_TRAITEMENT, EN_ECHEANCIER, SOLDEE
+   statut VARCHAR(30),                        -- OUVERTE, SOLDEE
    updated_at TIMESTAMP,
    id_declaration BIGINT NOT NULL UNIQUE REFERENCES declaration(id_declaration)
 );
@@ -267,8 +266,7 @@ CREATE TABLE types_demande_fiscale (
    libelle VARCHAR(100) NOT NULL
 );
 
--- NOUVEAU : demande de changement de situation fiscale (même schéma que demandes_echeancier)
-CREATE TABLE demandes_changement_fiscal (
+-- NOUVEAU : demande de changement de situation fiscale CREATE TABLE demandes_changement_fiscal (
    id_demandes_changement_fiscal SERIAL PRIMARY KEY,
    date_demande DATE NOT NULL,
    date_effet DATE,                    -- date d'ouverture / fermeture des assujettissements

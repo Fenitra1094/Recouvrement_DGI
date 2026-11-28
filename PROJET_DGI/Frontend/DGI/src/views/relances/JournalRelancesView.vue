@@ -71,7 +71,6 @@
                 <li>Retard d'au moins <strong>{{ config.joursRetardMinimum }} jour(s)</strong> après la date limite</li>
                 <li>Reste dû d'au moins <strong>{{ formatMontant(config.montantMinimum) }} Ar</strong></li>
                 <li>Pas de nouvelle relance avant <strong>{{ config.delaiEntreDeuxRelancesJours }} jours</strong></li>
-                <li>Échéanciers en retard : <strong>{{ config.inclureEcheanciers ? 'inclus' : 'exclus' }}</strong></li>
                 <li>Mise en demeure après <strong>{{ config.miseEnDemeureApres }} relance(s)</strong></li>
               </ul>
             </div>

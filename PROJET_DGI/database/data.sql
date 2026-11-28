@@ -1,7 +1,6 @@
 -- Statuts
 INSERT INTO statuts_contribuable (code, libelle) VALUES
 ('ACTIF', 'Actif'),
-('EN_VEILLEUSE', 'Mise en veilleuse'),
 ('CESSATION', 'Cessation');
 
 -- Régimes

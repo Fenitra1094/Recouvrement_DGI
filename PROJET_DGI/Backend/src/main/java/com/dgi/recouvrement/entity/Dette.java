@@ -25,7 +25,7 @@ public class Dette {
     @Column(name = "solde_restant", precision = 15, scale = 2, nullable = false)
     private BigDecimal soldeRestant;
 
-    // OUVERTE, EN_ATTENTE_TRAITEMENT (demande d'échéancier déposée), EN_ECHEANCIER, SOLDEE
+    // OUVERTE, SOLDEE
     @Column(name = "statut", length = 30)
     private String statut = "OUVERTE";
 

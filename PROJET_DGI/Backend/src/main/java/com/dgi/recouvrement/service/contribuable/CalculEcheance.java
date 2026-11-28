@@ -118,13 +118,6 @@ public class CalculEcheance {
         if (e.getResteAPayer().signum() <= 0) {
             return "PAYEE";
         }
-        String statutDette = dette != null && dette.getStatut() != null ? dette.getStatut() : "OUVERTE";
-        if ("EN_ATTENTE_TRAITEMENT".equalsIgnoreCase(statutDette)) {
-            return "EN_ATTENTE_TRAITEMENT";
-        }
-        if ("EN_ECHEANCIER".equalsIgnoreCase(statutDette)) {
-            return "EN_ECHEANCIER";
-        }
         if (e.getJoursRetard() > 0) {
             return "EN_RETARD";
         }

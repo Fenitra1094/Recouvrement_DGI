@@ -8,7 +8,7 @@
         </button>
         <h3 class="fw-bold mb-1">👤 Fiche Contribuable</h3>
         <p class="text-muted mb-0 small">
-          Dossier de décision — instruction échéancier / recouvrement
+          Dossier de recouvrement
         </p>
       </div>
       <div class="text-end">
@@ -62,7 +62,7 @@
     <!-- ===================== INDICATEURS DÉCISION ===================== -->
     <div class="card border-0 shadow-sm mb-4">
       <div class="card-header bg-white py-3">
-        <h5 class="mb-0 fw-bold">🎯 Indicateurs pour décision d'échéancier</h5>
+        <h5 class="mb-0 fw-bold">🎯 Indicateurs de recouvrement</h5>
       </div>
       <div class="card-body">
         <div class="row g-3">
@@ -208,61 +208,12 @@
       </div>
     </div>
 
-    <!-- ANCIENS ÉCHÉANCIERS -->
-    <div v-show="onglet === 'echeanciers'" class="card border-0 shadow-sm mb-4">
-      <div class="card-body p-0">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
-            <tr>
-              <th>Référence</th>
-              <th>Période / Impôt</th>
-              <th>Plan</th>
-              <th>Respecté ?</th>
-              <th>Décision</th>
-              <th>Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="e in echeanciers" :key="e.id">
-              <td><code>{{ e.ref }}</code></td>
-              <td>{{ e.impot }}</td>
-              <td>{{ e.nbMois }} mois — {{ e.montant.toLocaleString() }} Ar</td>
-              <td>
-                <span :class="['badge', e.respecte === 'OUI' ? 'bg-success' : e.respecte === 'NON' ? 'bg-danger' : 'bg-secondary']">
-                  {{ e.respecte }}
-                </span>
-              </td>
-              <td>{{ e.decision }}</td>
-              <td>{{ e.date }}</td>
-            </tr>
-            <tr v-if="!echeanciers.length">
-              <td colspan="6" class="text-center text-muted py-4">
-                Aucun échéancier antérieur — premier moratoire demandé
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div v-if="echeanciers.some(e => e.respecte === 'NON')" class="card-footer bg-danger bg-opacity-10 text-danger small">
-        ⚠️ Ce contribuable a déjà <strong>rompu un échéancier</strong> par le passé — critère défavorable.
-      </div>
-      <div v-else-if="echeanciers.some(e => e.respecte === 'OUI')" class="card-footer bg-success bg-opacity-10 text-success small">
-        ✅ A déjà respecté un échéancier — critère favorable.
-      </div>
-    </div>
-
     <!-- ACTIONS RAPIDES (selon rôle) -->
     <div class="card border-0 shadow-sm">
       <div class="card-header bg-white py-3">
         <h5 class="mb-0 fw-bold">⚡ Actions rapides</h5>
       </div>
       <div class="card-body d-flex flex-wrap gap-2">
-        <router-link
-          class="btn btn-warning fw-bold text-dark"
-          :to="'/dgi/validations-echeanciers'"
-        >
-          🗓️ Voir / Instruire la demande d'échéancier
-        </router-link>
         <button class="btn btn-outline-primary fw-bold" @click="alert('Ouverture génération BV / quitus')">
           📄 Documents fiscaux
         </button>
@@ -291,8 +242,7 @@ const onglet = ref('dettes')
 const tabs = [
   { id: 'dettes', label: '💰 Dettes' },
   { id: 'paiements', label: '💳 Paiements' },
-  { id: 'relances', label: '📨 Relances' },
-  { id: 'echeanciers', label: '🗓️ Échéanciers passés' }
+  { id: 'relances', label: '📨 Relances' }
 ]
 
 // ========== DONNÉES FICTIVES (maquette) ==========
@@ -302,7 +252,7 @@ const contribuable = ref({
   regime: 'Impôt Synthétique',
   adresse: 'Lot II M 45 Antaninarenina, Antananarivo',
   telephone: '034 00 000 00',
-  statut: 'ACTIF' // ACTIF | VEILLEUSE | ATD | RADIE
+  statut: 'ACTIF' // ACTIF | ATD | RADIE
 })
 
 const dettes = ref([
@@ -365,31 +315,10 @@ const relances = ref([
   }
 ])
 
-const echeanciers = ref([
-  // Cas A : jamais eu d'échéancier → tableau vide = favorable "premier moratoire"
-  // Cas B : exemple d'un ancien respecté (décommente pour tester)
-  // {
-  //   id: 1,
-  //   ref: 'ECH-2022-008',
-  //   impot: 'TVA 2022',
-  //   nbMois: 3,
-  //   montant: 300000,
-  //   respecte: 'OUI',
-  //   decision: 'VALIDÉ',
-  //   date: '15/08/2022'
-  // }
-])
-
 // ========== CALCULS DÉCISION ==========
 const soldeTotal = computed(() => dettes.value.reduce((s, d) => s + d.solde, 0))
 const dettesEnRetard = computed(() => dettes.value.filter((d) => d.statut === 'EN RETARD').length)
 
-const aDejaRompuEcheancier = computed(() =>
-  echeanciers.value.some((e) => e.respecte === 'NON')
-)
-const aDejaRespecteEcheancier = computed(() =>
-  echeanciers.value.some((e) => e.respecte === 'OUI')
-)
 const aPaiementsRecents = computed(() => paiements.value.length >= 1)
 const pasATD = computed(() => contribuable.value.statut !== 'ATD')
 const compteActif = computed(() => contribuable.value.statut === 'ACTIF')
@@ -411,15 +340,6 @@ const indicateurs = computed(() => [
       ? `${paiements.value.length} paiement(s) validé(s)`
       : 'Aucun paiement trouvé',
     ok: aPaiementsRecents.value
-  },
-  {
-    label: 'Échéanciers passés',
-    detail: aDejaRompuEcheancier.value
-      ? 'A déjà rompu un plan'
-      : aDejaRespecteEcheancier.value
-        ? 'A déjà respecté un plan'
-        : 'Premier moratoire demandé',
-    ok: !aDejaRompuEcheancier.value
   }
 ])
 
@@ -428,7 +348,6 @@ const scoreRisque = computed(() => {
   if (!compteActif.value) score += 3
   if (!pasATD.value) score += 3
   if (!aPaiementsRecents.value) score += 2
-  if (aDejaRompuEcheancier.value) score += 3
   if (dettesEnRetard.value >= 2) score += 1
   if (soldeTotal.value > 2000000) score += 1
 
@@ -439,17 +358,16 @@ const scoreRisque = computed(() => {
 
 const recommandation = computed(() => {
   if (scoreRisque.value === 'FAIBLE') {
-    return 'Profil favorable — échéancier recommandable sous réserve des plafonds (durée / montant).'
+    return 'Profil favorable — relance simple suffisante.'
   }
   if (scoreRisque.value === 'MOYEN') {
-    return 'Profil mitigé — valider uniquement avec plan court (2–3 mois) et suivi renforcé.'
+    return 'Profil mitigé — suivi renforcé et mise en demeure si pas de régularisation.'
   }
   return 'Profil à risque — refus recommandé, ou orientation vers autre mesure (relance / ATD).'
 })
 
 function badgeStatut(s) {
   if (s === 'ACTIF') return 'bg-success'
-  if (s === 'VEILLEUSE') return 'bg-secondary'
   if (s === 'ATD') return 'bg-danger'
   return 'bg-dark'
 }

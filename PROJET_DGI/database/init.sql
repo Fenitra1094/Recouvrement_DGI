@@ -96,7 +96,6 @@
 
 INSERT INTO statuts_contribuable (code, libelle) VALUES
 ('ACTIF', 'Actif / En activité'),
-('EN_VEILLEUSE', 'Mise en veilleuse'),
 ('CESSATION', 'Cessation d activité')
 ON CONFLICT (code) DO NOTHING;
 

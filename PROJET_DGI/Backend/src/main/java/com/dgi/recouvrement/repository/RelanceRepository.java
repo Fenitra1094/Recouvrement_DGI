@@ -12,4 +12,7 @@ public interface RelanceRepository extends JpaRepository<Relance, Long> {
     List<Relance> findByNotificationIdIn(List<Long> idsNotification);
 
     List<Relance> findAllByOrderByDateRelanceDesc();
+
+    /** Relances d'un niveau donné (mises en demeure), les plus récentes d'abord. */
+    List<Relance> findByTypeRelanceCodeOrderByDateRelanceDesc(String codeTypeRelance);
 }

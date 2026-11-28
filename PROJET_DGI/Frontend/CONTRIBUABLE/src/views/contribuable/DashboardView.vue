@@ -20,8 +20,6 @@ const STATUTS = {
   A_PAYER:               { libelle: 'À échoir',                 ton: 'neutre', icone: 'bi-clock' },
   PAYEE:                 { libelle: 'Réglée',                   ton: 'neutre', icone: 'bi-check2' },
   ECHEANCE_PROCHE:       { libelle: 'Échéance proche',          ton: 'alerte', icone: 'bi-hourglass-split' },
-  EN_ECHEANCIER:         { libelle: 'En échéancier',            ton: 'alerte', icone: 'bi-calendar2-range' },
-  EN_ATTENTE_TRAITEMENT: { libelle: 'En attente de traitement', ton: 'alerte', icone: 'bi-inbox' },
   EN_ATTENTE_ENCAISSEMENT: { libelle: "Chèque en cours d'encaissement", ton: 'neutre', icone: 'bi-journal-check' },
   EN_RETARD:             { libelle: 'En retard',                ton: 'danger', icone: 'bi-exclamation-octagon' },
   NON_DECLAREE:          { libelle: 'Non déclarée',             ton: 'danger', icone: 'bi-file-earmark-x' },
@@ -32,8 +30,6 @@ const TON_NIVEAU = { ROUGE: 'danger', ORANGE: 'alerte', VERT: 'ok' }
 const BANDEAUX = {
   A_JOUR:                { titre: 'Votre dossier est à jour', texte: 'Aucune obligation fiscale en retard. Continuez à respecter vos dates limites.' },
   ECHEANCE_PROCHE:       { titre: 'Une échéance approche', texte: 'Une ou plusieurs obligations arrivent à leur date limite dans les prochains jours.' },
-  EN_ECHEANCIER:         { titre: 'Dossier en échéancier', texte: 'Un plan de paiement est en cours. Deux mensualités manquées entraînent la rupture de l\'échéancier.' },
-  EN_ATTENTE_TRAITEMENT: { titre: 'Demande en cours d\'examen', texte: 'Votre demande a été transmise à votre centre fiscal et attend une décision.' },
   EN_RETARD:             { titre: 'Dossier en retard', texte: 'Des obligations ont dépassé leur date limite. La pénalité de retard augmente de 1 % du principal chaque mois.' },
   NON_DECLAREE:          { titre: 'Déclarations manquantes', texte: "Des déclarations attendues n'ont pas été déposées alors que leur date limite est passée. Déposez-les depuis « Déclarations »." },
 }
