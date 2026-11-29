@@ -14,21 +14,15 @@ import java.time.LocalDateTime;
 @Table(name = "affectations_contribuables")
 public class AffectationContribuable {
 
-    public static final String AUTOMATIQUE = "AUTOMATIQUE";
-    public static final String CHEF_CENTRE = "CHEF_CENTRE";
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_affectations_contribuables")
     private Long id;
 
-    /** PASSAGE_AUTOMATIQUE_IS_IR, CHANGEMENT_REGIME, AJOUT_IMPOT, FIN_IMPOT, CESSATION, REPRISE_ACTIVITE */
-    @Column(name = "type_operation", length = 40, nullable = false)
-    private String typeOperation;
-
-    /** AUTOMATIQUE (règle du système) ou CHEF_CENTRE (saisie après examen des pièces) */
-    @Column(name = "origine", length = 20, nullable = false)
-    private String origine;
+    /** Type de changement ; son champ "automatique" dit s'il vient du système ou du chef de centre. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "id_types_operation", nullable = false)
+    private TypeOperation typeOperation;
 
     @Column(name = "date_changement", nullable = false)
     private LocalDateTime dateChangement = LocalDateTime.now();
@@ -61,9 +55,12 @@ public class AffectationContribuable {
     @Column(name = "motif", length = 500, nullable = false)
     private String motif;
 
-    /** Pièces présentées par le contribuable (bilan, attestation, registre du commerce...). */
-    @Column(name = "pieces_justificatives", length = 500)
-    private String piecesJustificatives;
+    /**
+     * N° du dossier papier archivé au centre : les pièces apportées par le contribuable, examinées et signées.
+     * Vide pour un changement automatique (sa justification est la déclaration elle-même).
+     */
+    @Column(name = "reference_dossier", length = 100)
+    private String referenceDossier;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "id_contribuables", nullable = false)
@@ -77,10 +74,8 @@ public class AffectationContribuable {
     public AffectationContribuable() {}
 
     public Long getId() { return id; }
-    public String getTypeOperation() { return typeOperation; }
-    public void setTypeOperation(String typeOperation) { this.typeOperation = typeOperation; }
-    public String getOrigine() { return origine; }
-    public void setOrigine(String origine) { this.origine = origine; }
+    public TypeOperation getTypeOperation() { return typeOperation; }
+    public void setTypeOperation(TypeOperation typeOperation) { this.typeOperation = typeOperation; }
     public LocalDateTime getDateChangement() { return dateChangement; }
     public void setDateChangement(LocalDateTime dateChangement) { this.dateChangement = dateChangement; }
     public LocalDate getDateEffet() { return dateEffet; }
@@ -97,8 +92,8 @@ public class AffectationContribuable {
     public void setTypeImpots(TypeImpots typeImpots) { this.typeImpots = typeImpots; }
     public String getMotif() { return motif; }
     public void setMotif(String motif) { this.motif = motif; }
-    public String getPiecesJustificatives() { return piecesJustificatives; }
-    public void setPiecesJustificatives(String pieces) { this.piecesJustificatives = pieces; }
+    public String getReferenceDossier() { return referenceDossier; }
+    public void setReferenceDossier(String referenceDossier) { this.referenceDossier = referenceDossier; }
     public Contribuable getContribuable() { return contribuable; }
     public void setContribuable(Contribuable contribuable) { this.contribuable = contribuable; }
     public AgentDgi getAgent() { return agent; }

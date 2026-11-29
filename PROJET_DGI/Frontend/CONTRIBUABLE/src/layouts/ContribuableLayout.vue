@@ -48,7 +48,8 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
+import { onBeforeUnmount, onMounted } from 'vue'
+import { toucherSession } from '@/services/session'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationsStore } from '@/stores/notifications'
@@ -58,6 +59,27 @@ const auth = useAuthStore()
 const notifications = useNotificationsStore()
 
 onMounted(() => notifications.chargerNonLues())
+
+// ---------- Session : activité et expiration ----------
+let dernierToucher = 0
+function activite() {
+  const maintenant = Date.now()
+  if (maintenant - dernierToucher > 30000) { // au plus une écriture toutes les 30 s
+    dernierToucher = maintenant
+    toucherSession()
+  }
+}
+let minuterie = null
+onMounted(() => {
+  ;['click', 'keydown', 'scroll'].forEach((e) => window.addEventListener(e, activite, { passive: true }))
+  minuterie = setInterval(() => {
+    if (!auth.verifierSession()) router.push({ path: '/connexion', query: { expiree: 1 } })
+  }, 60000)
+})
+onBeforeUnmount(() => {
+  ;['click', 'keydown', 'scroll'].forEach((e) => window.removeEventListener(e, activite))
+  clearInterval(minuterie)
+})
 
 const MENU = [
   { to: '/contribuable/dashboard', libelle: 'Tableau de bord', icone: 'bi-grid-1x2' },

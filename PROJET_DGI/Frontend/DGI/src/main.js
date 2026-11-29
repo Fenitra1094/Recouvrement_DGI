@@ -9,6 +9,7 @@ import 'bootstrap-icons/font/bootstrap-icons.css'
 import 'bootstrap/dist/js/bootstrap.bundle.min.js'
 
 import './assets/main.css'
+import './assets/css/dgi-ui.css'
 
 const app = createApp(App)
 app.use(createPinia())

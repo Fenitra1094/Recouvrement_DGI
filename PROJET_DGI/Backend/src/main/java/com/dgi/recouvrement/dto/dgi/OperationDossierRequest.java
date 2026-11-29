@@ -9,8 +9,8 @@ import java.time.LocalDate;
  * @param codeImpot      ajout ou fin d'un impôt hors régime (IRSA)
  * @param dateEffet      date d'effet (1er janvier pour un changement de régime)
  * @param motif          raison du changement (obligatoire)
- * @param pieces         pièces justificatives présentées (obligatoire)
+ * @param referenceDossier n° du dossier papier où sont archivées les pièces signées (obligatoire)
  * @param codeCentre     transfert vers un autre centre fiscal
  */
 public record OperationDossierRequest(String matriculeAgent, String regime, String codeImpot, LocalDate dateEffet,
-                                      String motif, String pieces, String codeCentre) {}
+                                      String motif, String referenceDossier, String codeCentre) {}

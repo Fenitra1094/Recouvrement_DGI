@@ -49,6 +49,7 @@ public class MiseEnDemeureService {
         // Dernière mise en demeure de chaque obligation (une obligation = contribuable, impôt, période, nature)
         Map<String, Relance> derniereParObligation = new LinkedHashMap<>();
         for (Relance r : relanceRepository.findByTypeRelanceCodeOrderByDateRelanceDesc(MisesEnDemeure.NIVEAU)) {
+            if (!com.dgi.recouvrement.securite.SessionCourante.dansMonCentre(r.getContribuable())) continue; // centre de l'agent connecté
             derniereParObligation.putIfAbsent(cle(r), r);
         }
 

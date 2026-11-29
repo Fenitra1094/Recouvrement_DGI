@@ -304,7 +304,9 @@ public class RelanceService {
 
     public JournalRelancesDTO getJournal() {
         // Les notifications issues d'une relance, de la plus récente à la plus ancienne
-        List<Relance> toutes = relanceRepository.findAllByOrderByDateRelanceDesc();
+        // Seulement les contribuables du centre de l'agent connecté
+        List<Relance> toutes = relanceRepository.findAllByOrderByDateRelanceDesc().stream()
+                .filter(r -> com.dgi.recouvrement.securite.SessionCourante.dansMonCentre(r.getContribuable())).toList();
         Map<Long, Notification> notifications = new LinkedHashMap<>();
         toutes.forEach(r -> notifications.putIfAbsent(r.getNotification().getId(), r.getNotification()));
 

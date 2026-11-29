@@ -1,168 +1,136 @@
 <template>
-  <DgiLayout v-slot="{ role }">
-    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+  <DgiLayout>
+    <div class="ui-tete">
       <div>
-        <h3 class="fw-bold mb-0">⚖️ Mises en demeure</h3>
-        <p class="text-muted mb-0 small">
-          La mise en demeure est le dernier envoi automatique : elle n'est faite qu'une fois par obligation.
-          Passé le délai de régularisation, le système ne relance plus : le dossier est à poursuivre par le chef de centre.
-        </p>
+        <h1>Dossiers à poursuivre</h1>
+        <p>Les contribuables mis en demeure et la suite à donner : une fois le délai de régularisation expiré, le système ne relance plus, c'est à vous de décider (ATD).</p>
       </div>
-      <button class="btn btn-outline-primary fw-semibold" :disabled="chargement" @click="charger">
-        <span v-if="chargement" class="spinner-border spinner-border-sm me-1"></span>
-        <i v-else class="bi bi-arrow-clockwise me-1"></i>Actualiser
-      </button>
+      <div class="ui-tete-actions">
+        <button class="ui-btn" :disabled="chargement" @click="charger">
+          <i :class="['bi', 'bi-arrow-clockwise', { 'ui-tourne': chargement }]"></i> Actualiser
+        </button>
+      </div>
     </div>
 
-    <div v-if="erreur" class="alert alert-warning">{{ erreur }}</div>
+    <!-- ===== Le circuit, en clair ===== -->
+    <section class="circuit">
+      <div class="etape">
+        <span class="num">1</span>
+        <div><strong>Mise en demeure envoyée</strong><small>Après 2 relances sans effet. Une seule fois par obligation.</small></div>
+      </div>
+      <i class="bi bi-arrow-right fleche"></i>
+      <div class="etape">
+        <span class="num orange">2</span>
+        <div><strong>Délai de régularisation</strong><small>Le contribuable a encore le temps de déclarer et de payer.</small></div>
+      </div>
+      <i class="bi bi-arrow-right fleche"></i>
+      <div class="etape">
+        <span class="num rouge">3</span>
+        <div><strong>Délai expiré</strong><small>Le système s'arrête : le chef de centre décide de la suite (ATD).</small></div>
+      </div>
+    </section>
 
-    <!-- ===== Indicateurs ===== -->
-    <div class="row g-3 mb-4">
-      <div class="col-sm-6 col-xl-3">
-        <button :class="['kpi', 'kpi-danger', { actif: filtres.statut === 'A_POURSUIVRE' }]" @click="filtres.statut = 'A_POURSUIVRE'">
-          <span class="kpi-icone"><i class="bi bi-hammer"></i></span>
-          <span><small>À poursuivre</small><strong>{{ compte('A_POURSUIVRE') }}</strong><em>délai expiré, non régularisé</em></span>
-        </button>
-      </div>
-      <div class="col-sm-6 col-xl-3">
-        <button :class="['kpi', 'kpi-alerte', { actif: filtres.statut === 'EN_DELAI' }]" @click="filtres.statut = 'EN_DELAI'">
-          <span class="kpi-icone"><i class="bi bi-hourglass-split"></i></span>
-          <span><small>En délai</small><strong>{{ compte('EN_DELAI') }}</strong><em>le contribuable peut encore régulariser</em></span>
-        </button>
-      </div>
-      <div class="col-sm-6 col-xl-3">
-        <button :class="['kpi', 'kpi-ok', { actif: filtres.statut === 'REGULARISEE' }]" @click="filtres.statut = 'REGULARISEE'">
-          <span class="kpi-icone"><i class="bi bi-check2-circle"></i></span>
-          <span><small>Régularisées</small><strong>{{ compte('REGULARISEE') }}</strong><em>tout a été déclaré et payé</em></span>
-        </button>
-      </div>
-      <div class="col-sm-6 col-xl-3">
-        <div class="kpi kpi-neutre">
-          <span class="kpi-icone"><i class="bi bi-cash-stack"></i></span>
-          <span><small>Reste à recouvrer</small><strong>{{ formatMontant(resteARecouvrer) }} <span class="unite">Ar</span></strong><em>dossiers à poursuivre et en délai</em></span>
-        </div>
-      </div>
-    </div>
+    <div v-if="erreur" class="ui-message erreur">{{ erreur }}</div>
 
     <!-- ===== Filtres ===== -->
-    <div class="card border-0 shadow-sm mb-3">
-      <div class="card-body d-flex flex-wrap gap-3 align-items-end">
-        <div class="flex-grow-1" style="min-width: 240px">
-          <label class="form-label small fw-semibold text-muted mb-1">Recherche</label>
-          <div class="input-group">
-            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-            <input v-model="filtres.recherche" type="search" class="form-control" placeholder="NIF, raison sociale, référence MED…" />
-          </div>
-        </div>
-        <div>
-          <label class="form-label small fw-semibold text-muted mb-1">Impôt</label>
-          <select v-model="filtres.impot" class="form-select">
-            <option value="">Tous</option>
-            <option v-for="c in impotsDisponibles" :key="c" :value="c">{{ c }}</option>
-          </select>
-        </div>
-        <div>
-          <label class="form-label small fw-semibold text-muted mb-1">Statut</label>
-          <div class="btn-group">
-            <button v-for="s in SEGMENTS" :key="s.cle" type="button"
-                    :class="['btn', filtres.statut === s.cle ? 'btn-dark' : 'btn-outline-secondary']"
-                    @click="filtres.statut = s.cle">
-              {{ s.libelle }} <span class="badge bg-light text-dark ms-1">{{ compte(s.cle) }}</span>
-            </button>
-          </div>
+    <section class="ui-filtres">
+      <div class="ui-champ">
+        <span>État</span>
+        <div class="ui-puces">
+          <button v-for="s in SEGMENTS" :key="s.cle" :class="{ actif: filtres.statut === s.cle }" @click="filtres.statut = s.cle">
+            {{ s.libelle }}<span class="nb">{{ compte(s.cle) }}</span>
+          </button>
         </div>
       </div>
-    </div>
+      <label class="ui-champ ui-champ-large">
+        <span>Recherche</span>
+        <div class="ui-recherche">
+          <i class="bi bi-search"></i>
+          <input v-model="filtres.recherche" type="search" placeholder="NIF, raison sociale, référence MED…" />
+        </div>
+      </label>
+      <label class="ui-champ">
+        <span>Impôt</span>
+        <select v-model="filtres.impot">
+          <option value="">Tous</option>
+          <option v-for="c in impotsDisponibles" :key="c" :value="c">{{ c }}</option>
+        </select>
+      </label>
+    </section>
 
     <!-- ===== Liste ===== -->
-    <div v-if="chargement && !dossiers.length" class="text-center text-muted p-5">
-      <span class="spinner-border spinner-border-sm me-2"></span>Chargement…
-    </div>
-    <div v-else-if="!filtres_resultat.length" class="card border-0 shadow-sm">
-      <div class="card-body text-center text-muted p-5">
-        <i class="bi bi-inbox fs-2 d-block mb-2"></i>
-        {{ dossiers.length ? 'Aucune mise en demeure ne correspond à ces filtres.' : 'Aucune mise en demeure envoyée pour le moment.' }}
+    <section class="ui-carte">
+      <div class="ui-carte-tete">
+        <h2>{{ SEGMENTS.find((s) => s.cle === filtres.statut)?.titre }}</h2>
+        <small v-if="filtresResultat.length">Reste dû : <strong>{{ montant(totalReste) }} Ar</strong></small>
       </div>
-    </div>
-
-    <div v-for="d in filtres_resultat" :key="d.idNotification" :class="['dossier', 'statut-' + d.statut]">
-      <div class="dossier-tete" role="button" @click="basculer(d)">
-        <div class="dossier-id">
-          <span :class="['badge', STATUTS[d.statut].badge]"><i :class="['bi', STATUTS[d.statut].icone, 'me-1']"></i>{{ STATUTS[d.statut].libelle }}</span>
-          <div class="fw-bold mt-1">{{ d.raisonSociale }}</div>
-          <small class="text-muted">NIF {{ d.nif }} · <code>{{ d.reference }}</code></small>
-        </div>
-        <div class="dossier-col">
-          <small>Mise en demeure</small>
-          <strong>{{ formatDate(d.dateMiseEnDemeure) }}</strong>
-        </div>
-        <div class="dossier-col">
-          <small>Régulariser avant le</small>
-          <strong>{{ formatDate(d.dateLimiteRegularisation) }}</strong>
-          <span v-if="d.statut === 'EN_DELAI'" class="text-warning-emphasis small fw-semibold">encore {{ d.joursRestants }} j</span>
-          <span v-else-if="d.statut === 'A_POURSUIVRE'" class="text-danger small fw-semibold">dépassé de {{ -d.joursRestants }} j</span>
-        </div>
-        <div class="dossier-col">
-          <small>Obligations</small>
-          <strong>{{ d.nbObligations - d.nbRegularisees }} / {{ d.nbObligations }}</strong>
-          <span class="small text-muted">non régularisée(s)</span>
-        </div>
-        <div class="dossier-col text-end">
-          <small>Reste dû aujourd'hui</small>
-          <strong :class="d.statut === 'REGULARISEE' ? 'text-success' : 'text-danger'">{{ formatMontant(d.resteActuel) }} Ar</strong>
-          <span class="small text-muted">{{ formatMontant(d.montantMisEnDemeure) }} Ar à la mise en demeure</span>
-        </div>
-        <i :class="['bi', ouverts.has(d.idNotification) ? 'bi-chevron-up' : 'bi-chevron-down', 'text-muted']"></i>
+      <div v-if="chargement && !dossiers.length" class="ui-vide"><span class="spinner-border spinner-border-sm"></span> Chargement…</div>
+      <div v-else-if="!filtresResultat.length" class="ui-vide">
+        <i class="bi bi-inbox"></i>{{ dossiers.length ? 'Aucune mise en demeure pour ces filtres.' : 'Aucune mise en demeure envoyée pour le moment.' }}
       </div>
-
-      <div v-if="ouverts.has(d.idNotification)" class="dossier-detail">
-        <div class="table-responsive">
-          <table class="table table-sm align-middle mb-3">
-            <thead class="table-light small text-uppercase text-muted">
-              <tr>
-                <th>Impôt</th><th>Période</th><th>Date limite</th>
-                <th class="text-end">Montant mis en demeure</th><th class="text-end">Reste dû aujourd'hui</th><th>Situation actuelle</th>
+      <div v-else class="ui-table-zone">
+        <table class="ui-table">
+          <thead>
+            <tr><th>Contribuable</th><th>Mise en demeure</th><th>Régulariser avant le</th><th>Obligations</th>
+              <th class="num">Reste dû</th><th>État</th><th></th></tr>
+          </thead>
+          <tbody>
+            <template v-for="d in filtresResultat" :key="d.idNotification">
+              <tr :class="['cliquable', { ouverte: ouverts.has(d.idNotification) }]" @click="basculer(d)">
+                <td>
+                  <router-link :to="`/dgi/contribuables/${d.nif}`" class="principal lien" @click.stop>{{ d.raisonSociale }}</router-link>
+                  <span class="secondaire ui-mono">NIF {{ d.nif }}</span>
+                </td>
+                <td><span class="ui-mono">{{ d.reference }}</span><span class="secondaire">envoyée le {{ date(d.dateMiseEnDemeure) }}</span></td>
+                <td>
+                  {{ date(d.dateLimiteRegularisation) }}
+                  <span v-if="d.statut === 'EN_DELAI'" class="secondaire orange">encore {{ d.joursRestants }} jour(s)</span>
+                  <span v-else-if="d.statut === 'A_POURSUIVRE'" class="secondaire rouge">dépassé de {{ -d.joursRestants }} jour(s)</span>
+                </td>
+                <td>{{ d.nbObligations - d.nbRegularisees }} / {{ d.nbObligations }}<span class="secondaire">non régularisée(s)</span></td>
+                <td class="num"><strong :class="d.statut === 'REGULARISEE' ? 'vert' : 'rouge'">{{ montant(d.resteActuel) }} Ar</strong></td>
+                <td><span :class="['ui-badge', STATUTS[d.statut].ton]"><i :class="['bi', STATUTS[d.statut].icone]"></i> {{ STATUTS[d.statut].libelle }}</span></td>
+                <td class="num"><i :class="['bi', ouverts.has(d.idNotification) ? 'bi-chevron-up' : 'bi-chevron-down', 'text-muted']"></i></td>
               </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(l, i) in d.lignes" :key="i">
-                <td><span class="badge bg-light text-dark border">{{ l.impot }}</span> <small class="text-muted">{{ l.impotLibelle }}</small></td>
-                <td>{{ libellePeriode(l) }}</td>
-                <td>{{ formatDate(l.dateLimite) }}</td>
-                <td class="text-end">{{ l.nature === 'DECLARATION' ? '—' : formatMontant(l.montantMisEnDemeure) + ' Ar' }}</td>
-                <td class="text-end fw-bold">{{ l.resteActuel === null ? '—' : formatMontant(l.resteActuel) + ' Ar' }}</td>
-                <td><span :class="['badge', SITUATIONS[l.situation].badge]">{{ SITUATIONS[l.situation].libelle }}</span></td>
+              <tr v-if="ouverts.has(d.idNotification)" class="ui-detail">
+                <td colspan="7">
+                  <div class="ui-carte mb-3">
+                    <table class="ui-table">
+                      <thead><tr><th>Impôt</th><th>Période</th><th>Date limite</th><th class="num">Montant mis en demeure</th>
+                        <th class="num">Reste dû aujourd'hui</th><th>Situation actuelle</th></tr></thead>
+                      <tbody>
+                        <tr v-for="(l, i) in d.lignes" :key="i">
+                          <td><span class="ui-impot" :style="{ '--c': couleurImpot(l.impot) }">{{ l.impot }}</span></td>
+                          <td>{{ libellePeriode(l) }}</td>
+                          <td>{{ date(l.dateLimite) }}</td>
+                          <td class="num">{{ l.nature === 'DECLARATION' ? '—' : montant(l.montantMisEnDemeure) + ' Ar' }}</td>
+                          <td class="num"><strong>{{ l.resteActuel === null ? 'à déclarer' : montant(l.resteActuel) + ' Ar' }}</strong></td>
+                          <td><span :class="['ui-badge', SITUATIONS[l.situation].ton]">{{ SITUATIONS[l.situation].libelle }}</span></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="detail-actions">
+                    <span class="coordonnees">
+                      <i class="bi bi-geo-alt"></i> {{ d.adresse || 'Adresse non renseignée' }}
+                      <template v-if="d.telephone"> · <i class="bi bi-telephone"></i> {{ d.telephone }}</template>
+                    </span>
+                    <button class="ui-btn ui-btn-sm" :disabled="pdfEnCours === d.idNotification" @click="imprimer(d)">
+                      <span v-if="pdfEnCours === d.idNotification" class="spinner-border spinner-border-sm"></span>
+                      <i v-else class="bi bi-printer"></i> Lettre à signer (PDF)
+                    </button>
+                    <router-link v-if="d.statut === 'A_POURSUIVRE'" to="/dgi/atd" class="ui-btn ui-btn-sm ui-btn-danger">
+                      <i class="bi bi-shield-lock"></i> Décider d'une mesure (ATD)
+                    </router-link>
+                  </div>
+                  <p class="note">La lettre est imprimée, signée par le chef de centre puis remise au contribuable (en main propre ou par recommandé) : l'email seul ne suffit pas comme preuve.</p>
+                </td>
               </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="d-flex flex-wrap gap-2 align-items-center">
-          <div class="small text-muted me-auto">
-            <i class="bi bi-geo-alt me-1"></i>{{ d.adresse || 'Adresse non renseignée' }}
-            <span v-if="d.telephone" class="ms-2"><i class="bi bi-telephone me-1"></i>{{ d.telephone }}</span>
-            <span v-if="d.email" class="ms-2"><i class="bi bi-envelope me-1"></i>{{ d.email }}</span>
-          </div>
-          <button class="btn btn-outline-dark btn-sm fw-semibold" :disabled="pdfEnCours === d.idNotification" @click="imprimer(d)">
-            <span v-if="pdfEnCours === d.idNotification" class="spinner-border spinner-border-sm me-1"></span>
-            <i v-else class="bi bi-printer me-1"></i>Lettre à signer (PDF)
-          </button>
-          <router-link :to="`/dgi/contribuables/${d.nif}`" class="btn btn-outline-primary btn-sm fw-semibold">
-            <i class="bi bi-person-lines-fill me-1"></i>Fiche contribuable
-          </router-link>
-          <router-link v-if="d.statut === 'A_POURSUIVRE' && role === 'CHEF_CENTRE'" to="/dgi/atd" class="btn btn-danger btn-sm fw-semibold">
-            <i class="bi bi-shield-lock me-1"></i>Décider d'une mesure (ATD)
-          </router-link>
-          <span v-else-if="d.statut === 'A_POURSUIVRE'" class="small text-danger fw-semibold">
-            <i class="bi bi-person-badge me-1"></i>Décision réservée au chef de centre
-          </span>
-        </div>
-        <p class="small text-muted mt-2 mb-0">
-          La lettre est à imprimer, à faire signer par le chef de centre puis à remettre au contribuable
-          (en main propre ou par lettre recommandée) : l'email seul ne suffit pas comme preuve.
-        </p>
+            </template>
+          </tbody>
+        </table>
       </div>
-    </div>
+    </section>
 
     <MiseEnDemeureOfficielle v-if="lettre" ref="composantLettre" :med="lettre" />
   </DgiLayout>
@@ -173,6 +141,7 @@ import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import DgiLayout from '@/layouts/DgiLayout.vue'
 import MiseEnDemeureOfficielle from '@/components/MiseEnDemeureOfficielle.vue'
 import api from '@/services/api'
+import { couleurImpot, date, libellePeriode, montant } from '@/utils/format'
 
 const dossiers = ref([])
 const chargement = ref(false)
@@ -184,7 +153,7 @@ async function charger() {
   chargement.value = true
   erreur.value = ''
   try {
-    const { data } = await api.get('/dgi/relances/mises-en-demeure')
+    const { data } = await api.get('/dgi/relances/mises-en-demeure', { timeout: 60000 })
     dossiers.value = data
   } catch {
     erreur.value = 'Impossible de charger les mises en demeure. Vérifiez que le serveur est démarré.'
@@ -194,44 +163,40 @@ async function charger() {
 }
 
 const STATUTS = {
-  A_POURSUIVRE: { libelle: 'À poursuivre', badge: 'bg-danger', icone: 'bi-hammer' },
-  EN_DELAI: { libelle: 'En délai', badge: 'bg-warning text-dark', icone: 'bi-hourglass-split' },
-  REGULARISEE: { libelle: 'Régularisée', badge: 'bg-success', icone: 'bi-check2-circle' },
+  A_POURSUIVRE: { libelle: 'À poursuivre', ton: 'danger', icone: 'bi-hammer' },
+  EN_DELAI: { libelle: 'En délai', ton: 'alerte', icone: 'bi-hourglass-split' },
+  REGULARISEE: { libelle: 'Régularisée', ton: 'ok', icone: 'bi-check2-circle' },
 }
 const SITUATIONS = {
-  NON_DECLAREE: { libelle: 'Toujours non déclarée', badge: 'bg-danger-subtle text-danger-emphasis' },
-  IMPAYEE: { libelle: 'Toujours impayée', badge: 'bg-danger-subtle text-danger-emphasis' },
-  CHEQUE_EN_ATTENTE: { libelle: "Chèque en cours d'encaissement", badge: 'bg-info-subtle text-info-emphasis' },
-  DECLAREE: { libelle: 'Déclarée depuis', badge: 'bg-success-subtle text-success-emphasis' },
-  PAYEE: { libelle: 'Payée', badge: 'bg-success-subtle text-success-emphasis' },
+  NON_DECLAREE: { libelle: 'Toujours non déclarée', ton: 'danger' },
+  IMPAYEE: { libelle: 'Toujours impayée', ton: 'danger' },
+  CHEQUE_EN_ATTENTE: { libelle: "Chèque en cours d'encaissement", ton: 'info' },
+  DECLAREE: { libelle: 'Déclarée depuis', ton: 'ok' },
+  PAYEE: { libelle: 'Payée', ton: 'ok' },
 }
 const SEGMENTS = [
-  { cle: 'TOUS', libelle: 'Toutes' },
-  { cle: 'A_POURSUIVRE', libelle: 'À poursuivre' },
-  { cle: 'EN_DELAI', libelle: 'En délai' },
-  { cle: 'REGULARISEE', libelle: 'Régularisées' },
+  { cle: 'A_POURSUIVRE', libelle: 'À poursuivre', titre: 'Délai expiré : dossiers à poursuivre' },
+  { cle: 'EN_DELAI', libelle: 'En délai', titre: 'En délai : le contribuable peut encore régulariser' },
+  { cle: 'REGULARISEE', libelle: 'Régularisées', titre: 'Régularisées : tout a été déclaré et payé' },
+  { cle: '', libelle: 'Toutes', titre: 'Toutes les mises en demeure' },
 ]
 
-// ---------- Filtres ----------
-const filtres = reactive({ recherche: '', impot: '', statut: 'TOUS' })
+const filtres = reactive({ statut: 'A_POURSUIVRE', recherche: '', impot: '' })
 const impotsDisponibles = computed(() => [...new Set(dossiers.value.flatMap((d) => d.lignes.map((l) => l.impot)))].sort())
 
 function correspond(d, avecStatut = true) {
-  const t = filtres.recherche.trim().toLowerCase()
-  return (!t || `${d.nif} ${d.raisonSociale} ${d.reference}`.toLowerCase().includes(t))
+  const q = filtres.recherche.trim().toLowerCase()
+  return (!q || `${d.nif} ${d.raisonSociale} ${d.reference}`.toLowerCase().includes(q))
     && (!filtres.impot || d.lignes.some((l) => l.impot === filtres.impot))
-    && (!avecStatut || filtres.statut === 'TOUS' || d.statut === filtres.statut)
+    && (!avecStatut || !filtres.statut || d.statut === filtres.statut)
 }
 // Les plus urgents d'abord : à poursuivre, puis en délai (échéance la plus proche), puis régularisées
 const ORDRE = { A_POURSUIVRE: 0, EN_DELAI: 1, REGULARISEE: 2 }
-const filtres_resultat = computed(() =>
-  dossiers.value.filter((d) => correspond(d))
-    .sort((a, b) => ORDRE[a.statut] - ORDRE[b.statut] || a.joursRestants - b.joursRestants)
-)
-const compte = (statut) => dossiers.value.filter((d) => correspond(d, false) && (statut === 'TOUS' || d.statut === statut)).length
-const resteARecouvrer = computed(() =>
-  dossiers.value.filter((d) => d.statut !== 'REGULARISEE').reduce((t, d) => t + Number(d.resteActuel || 0), 0)
-)
+const filtresResultat = computed(() => dossiers.value.filter((d) => correspond(d))
+  .sort((a, b) => ORDRE[a.statut] - ORDRE[b.statut] || a.joursRestants - b.joursRestants))
+const compte = (statut) => dossiers.value.filter((d) => correspond(d, false) && (!statut || d.statut === statut)).length
+const totalReste = computed(() => filtresResultat.value.filter((d) => d.statut !== 'REGULARISEE')
+  .reduce((t, d) => t + Number(d.resteActuel || 0), 0))
 
 const ouverts = reactive(new Set())
 const basculer = (d) => (ouverts.has(d.idNotification) ? ouverts.delete(d.idNotification) : ouverts.add(d.idNotification))
@@ -265,50 +230,29 @@ async function imprimer(d) {
     pdfEnCours.value = null
   }
 }
-
-// ---------- Formats ----------
-const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']
-function libellePeriode(l) {
-  const p = l.periode || ''
-  let m
-  if ((m = p.match(/^M(\d{1,2})$/))) return `${MOIS[Number(m[1]) - 1]} ${l.annee ?? ''}`
-  if ((m = p.match(/^T([1-4])$/))) return `${m[1]}${m[1] === '1' ? 'er' : 'e'} trimestre ${l.annee ?? ''}`
-  if ((m = p.match(/^A(\d{4})$/))) return `Exercice ${m[1]}`
-  return `${p} ${l.annee ?? ''}`
-}
-const formatMontant = (v) => Number(v || 0).toLocaleString('fr-FR', { maximumFractionDigits: 0 })
-const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString('fr-FR') : '—')
 </script>
 
 <style scoped>
-.kpi { width: 100%; height: 100%; display: flex; gap: .9rem; align-items: flex-start; text-align: left; padding: 1rem 1.1rem;
-  background: #fff; border: 1px solid #e6eaf0; border-radius: 14px; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
-button.kpi:hover { border-color: var(--k); }
-.kpi.actif { border-color: var(--k); box-shadow: 0 0 0 3px var(--k-fond); }
-.kpi small { display: block; font-size: .75rem; font-weight: 700; text-transform: uppercase; color: #64748b; }
-.kpi strong { display: block; font-size: 1.6rem; font-weight: 800; line-height: 1.2; }
-.kpi .unite { font-size: .9rem; color: #64748b; }
-.kpi em { font-style: normal; font-size: .75rem; color: #64748b; }
-.kpi-icone { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; border-radius: 10px;
-  background: var(--k-fond); color: var(--k); font-size: 1.1rem; }
-.kpi-danger { --k: #b42318; --k-fond: #fef3f2; }
-.kpi-alerte { --k: #b54708; --k-fond: #fffaeb; }
-.kpi-ok { --k: #067647; --k-fond: #ecfdf3; }
-.kpi-neutre { --k: #1d4ed8; --k-fond: #eff4ff; }
-
-.dossier { background: #fff; border: 1px solid #e6eaf0; border-left: 4px solid var(--s); border-radius: 12px; margin-bottom: .7rem;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
-.statut-A_POURSUIVRE { --s: #f04438; }
-.statut-EN_DELAI { --s: #f79009; }
-.statut-REGULARISEE { --s: #12b76a; }
-.dossier-tete { display: grid; grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(120px, 1fr)) minmax(170px, 1.3fr) auto;
-  gap: 1rem; align-items: center; padding: 1rem 1.2rem; }
-.dossier-col { display: flex; flex-direction: column; }
-.dossier-col small { font-size: .72rem; font-weight: 700; text-transform: uppercase; color: #64748b; }
-.dossier-detail { padding: 0 1.2rem 1.1rem; border-top: 1px dashed #e6eaf0; padding-top: 1rem; }
-
-@media (max-width: 1200px) {
-  .dossier-tete { grid-template-columns: 1fr 1fr; }
-  .dossier-col.text-end { text-align: left !important; }
+.circuit { display: flex; align-items: stretch; gap: .75rem; margin-bottom: 1.25rem; padding: 1rem 1.25rem;
+  background: #fff; border: 1px solid var(--ui-trait); border-radius: 14px; }
+.etape { flex: 1; display: flex; gap: .75rem; align-items: flex-start; min-width: 0; }
+.etape strong { display: block; font-size: .88rem; color: var(--ui-nuit); }
+.etape small { display: block; font-size: .78rem; color: var(--ui-gris); line-height: 1.4; }
+.num { width: 28px; height: 28px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%;
+  background: var(--ui-nuit); color: var(--ui-or); font-weight: 800; font-size: .85rem; }
+.num.orange { background: var(--ui-alerte-fond); color: var(--ui-alerte); }
+.num.rouge { background: var(--ui-danger-fond); color: var(--ui-danger); }
+.fleche { align-self: center; color: #a3b0c2; }
+.lien { text-decoration: none; }
+.lien:hover { text-decoration: underline; }
+.rouge { color: var(--ui-danger) !important; }
+.orange { color: var(--ui-alerte) !important; }
+.vert { color: var(--ui-ok) !important; }
+.detail-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.coordonnees { margin-right: auto; font-size: .82rem; color: var(--ui-gris); }
+.note { margin: .75rem 0 0; font-size: .78rem; color: var(--ui-gris); }
+@media (max-width: 991px) {
+  .circuit { flex-direction: column; }
+  .fleche { transform: rotate(90deg); align-self: flex-start; margin-left: .3rem; }
 }
 </style>

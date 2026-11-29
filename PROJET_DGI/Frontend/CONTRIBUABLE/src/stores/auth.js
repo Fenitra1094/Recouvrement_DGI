@@ -1,17 +1,15 @@
 import { defineStore } from 'pinia'
 import api from '@/services/api'
+import { effacerSession, enregistrerSession, lireSession } from '@/services/session'
 
 export const useAuthStore = defineStore('auth', {
   state: () => {
-    const savedAuth = localStorage.getItem('dgi_contribuable_auth')
-    return {
-      user: savedAuth ? JSON.parse(savedAuth).user : null,
-      token: savedAuth ? JSON.parse(savedAuth).token : null,
-    }
+    const session = lireSession()
+    return { user: session?.user || null, token: session?.token || null }
   },
 
   getters: {
-    isAuthenticated: (state) => !!state.user,
+    isAuthenticated: (state) => !!state.user && !!state.token,
     contribuableNif: (state) => state.user?.nif || '',
   },
 
@@ -19,29 +17,18 @@ export const useAuthStore = defineStore('auth', {
     async loginContribuable(identifiantOrObject, motDePasseParam) {
       let id = identifiantOrObject
       let pwd = motDePasseParam
-
-      // Support si l'appelant passe un objet { identifiant, motDePasse }
       if (typeof identifiantOrObject === 'object' && identifiantOrObject !== null) {
         id = identifiantOrObject.identifiant || identifiantOrObject.email
         pwd = identifiantOrObject.motDePasse || identifiantOrObject.password
       }
 
-      // Envoi du JSON propre au backend Spring Boot
-      const response = await api.post('/auth/contribuable/login', { 
-        identifiant: id, 
-        email: id, 
-        motDePasse: pwd 
-      })
-      const data = response.data
+      const { data } = await api.post('/auth/contribuable/login', { identifiant: id, email: id, motDePasse: pwd })
+      if (!data.token) throw new Error('Le serveur n\'a pas renvoyé de jeton de connexion.')
 
-      this.user = data
-      this.token = data.token || 'session_active'
-
-      localStorage.setItem('dgi_contribuable_auth', JSON.stringify({
-        user: this.user,
-        token: this.token
-      }))
-
+      const { token, expireLe, ...user } = data
+      this.user = user
+      this.token = token
+      enregistrerSession(user, token, expireLe)
       return data
     },
 
@@ -50,10 +37,16 @@ export const useAuthStore = defineStore('auth', {
       return response.data
     },
 
+    /** Session encore valide ? Sinon déconnecte (expiration du jeton ou inactivité). */
+    verifierSession() {
+      if (this.user && !lireSession()) this.logout()
+      return this.isAuthenticated
+    },
+
     logout() {
       this.user = null
       this.token = null
-      localStorage.removeItem('dgi_contribuable_auth')
-    }
-  }
+      effacerSession()
+    },
+  },
 })

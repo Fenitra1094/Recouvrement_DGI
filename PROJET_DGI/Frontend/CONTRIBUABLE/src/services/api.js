@@ -1,40 +1,30 @@
 import axios from 'axios'
+import { effacerSession, lireSession, toucherSession } from '@/services/session'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8085/api',
-  headers: {
-    'Content-Type': 'application/json'
-  },
-  timeout: 15000
+  headers: { 'Content-Type': 'application/json' },
+  timeout: 15000,
 })
 
-// Intercepteur pour injecter automatiquement le token dans chaque requête
-api.interceptors.request.use(
-  (config) => {
-    const authData = localStorage.getItem('dgi_contribuable_auth')
-    if (authData) {
-      try {
-        const parsed = JSON.parse(authData)
-        if (parsed.token) {
-          config.headers.Authorization = `Bearer ${parsed.token}`
-        }
-      } catch (e) {
-        console.error('Erreur lecture session:', e)
-      }
-    }
-    return config
-  },
-  (error) => Promise.reject(error)
-)
+// Le jeton de la session est joint à chaque requête ; chaque appel compte comme une activité
+api.interceptors.request.use((config) => {
+  const session = lireSession()
+  if (session?.token) {
+    config.headers.Authorization = `Bearer ${session.token}`
+    toucherSession()
+  }
+  return config
+})
 
-// Intercepteur en cas d'erreur 401 (Session expirée / Non autorisé)
+// 401 : jeton absent ou expiré -> retour à la connexion
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
-      localStorage.removeItem('dgi_contribuable_auth')
+    if (error.response?.status === 401 && !error.config?.url?.includes('/auth/')) {
+      effacerSession()
       if (window.location.pathname !== '/connexion') {
-        window.location.href = '/connexion'
+        window.location.href = '/connexion?expiree=1'
       }
     }
     return Promise.reject(error)

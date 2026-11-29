@@ -56,6 +56,9 @@ public class EncaissementService {
     public BordereauDTO consulter(String referenceBv) {
         LocalDate aujourdHui = LocalDate.now();
         BordereauVersement bv = bordereau(referenceBv);
+        if (!com.dgi.recouvrement.securite.SessionCourante.dansMonCentre(bv.getDeclaration().getContribuable())) {
+            throw new RegleMetierException("Ce bordereau concerne un contribuable d'un autre centre fiscal.");
+        }
         switch (bv.getStatut()) {
             case "PAYE" -> throw new RegleMetierException("Le bordereau " + bv.getReferenceBv() + " est déjà payé.");
             case "EN_ATTENTE_ENCAISSEMENT" -> throw new RegleMetierException(
@@ -75,6 +78,9 @@ public class EncaissementService {
         AgentDgi agent = agent(r.matriculeAgent());
         BordereauVersement bv = bordereau(r.referenceBv());
         Declaration d = bv.getDeclaration();
+        if (!com.dgi.recouvrement.securite.SessionCourante.dansMonCentre(d.getContribuable())) {
+            throw new RegleMetierException("Ce contribuable relève d'un autre centre fiscal : il doit payer à son centre.");
+        }
         bordereauService.verifierPayable(d);
         if (!bordereauService.estValide(bv, aujourdHui)) {
             throw new RegleMetierException("Le bordereau " + bv.getReferenceBv()
@@ -152,6 +158,7 @@ public class EncaissementService {
     @Transactional(readOnly = true)
     public List<QuittanceDTO> chequesEnAttente() {
         return paiementRepository.findByModePaiementCodeAndStatutPaiementLibelleOrderByDatePaiementAsc("CHEQUE", "EN_ATTENTE")
+                .stream().filter(p -> com.dgi.recouvrement.securite.SessionCourante.dansMonCentre(p.getBordereau().getDeclaration().getContribuable())).toList()
                 .stream()
                 .map(p -> quittance(p, bordereauService.echeance(p.getBordereau().getDeclaration(), p.getDatePaiement())))
                 .toList();
@@ -217,7 +224,8 @@ public class EncaissementService {
                 .orElseThrow(() -> new RegleMetierException("Bordereau introuvable : " + reference));
     }
 
-    AgentDgi agent(String matricule) {
+    AgentDgi agent(String recu) {
+        String matricule = com.dgi.recouvrement.securite.SessionCourante.matriculeAgent(recu);
         if (vide(matricule)) throw new RegleMetierException("L'agent doit être identifié.");
         return agentDgiRepository.findByMatricule(matricule.trim())
                 .orElseThrow(() -> new RegleMetierException("Agent introuvable : " + matricule));

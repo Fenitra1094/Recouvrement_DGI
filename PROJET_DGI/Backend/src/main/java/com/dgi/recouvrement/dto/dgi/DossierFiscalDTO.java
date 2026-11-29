@@ -31,10 +31,11 @@ public record DossierFiscalDTO(
     public record AssujettissementDTO(Integer id, String code, String libelle, String periodicite,
                                       LocalDate dateDebut, LocalDate dateFin, String etat, boolean lieAuRegime) {}
 
-    public record MouvementDTO(Long id, LocalDateTime dateChangement, String typeOperation, String origine,
-                               LocalDate dateEffet, String nif, String raisonSociale,
+    /** origine : déduite du type d'opération (AUTOMATIQUE ou CHEF_CENTRE), elle n'est pas stockée. */
+    public record MouvementDTO(Long id, LocalDateTime dateChangement, String typeOperation, String typeOperationLibelle,
+                               String origine, LocalDate dateEffet, String nif, String raisonSociale,
                                String ancienRegime, String nouveauRegime, String impot,
-                               String motif, String piecesJustificatives,
+                               String motif, String referenceDossier,
                                String ancienCentre, String nouveauCentre,
                                String agentMatricule, String agentNom) {}
 }

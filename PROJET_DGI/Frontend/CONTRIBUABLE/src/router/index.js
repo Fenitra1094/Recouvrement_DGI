@@ -47,6 +47,7 @@ const router = createRouter({
 // Garde de navigation : redirige vers /connexion si non authentifié
 router.beforeEach((to) => {
   const auth = useAuthStore()
+  auth.verifierSession() // jeton expiré ou inactivité : la session est fermée
   if (to.meta.requiresAuth && !auth.isAuthenticated) {
     return { path: '/connexion', query: { redirect: to.fullPath } }
   }

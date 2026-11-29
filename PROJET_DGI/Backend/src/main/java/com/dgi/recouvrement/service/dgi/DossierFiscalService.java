@@ -52,6 +52,7 @@ public class DossierFiscalService {
     private final CalculImpot calculImpot;
     private final RattachementCentre rattachementCentre;
     private final CentreFiscalRepository centreFiscalRepository;
+    private final TypeOperationRepository typeOperationRepository;
 
     public DossierFiscalService(ContribuableRepository contribuableRepository,
                                 AssujettissementRepository assujettissementRepository,
@@ -65,7 +66,9 @@ public class DossierFiscalService {
                                 TypeNotificationRepository typeNotificationRepository,
                                 CalculImpot calculImpot,
                                 RattachementCentre rattachementCentre,
-                                CentreFiscalRepository centreFiscalRepository) {
+                                CentreFiscalRepository centreFiscalRepository,
+                                TypeOperationRepository typeOperationRepository) {
+        this.typeOperationRepository = typeOperationRepository;
         this.rattachementCentre = rattachementCentre;
         this.centreFiscalRepository = centreFiscalRepository;
         this.contribuableRepository = contribuableRepository;
@@ -116,7 +119,8 @@ public class DossierFiscalService {
 
     @Transactional(readOnly = true)
     public List<MouvementDTO> journal() {
-        return affectationRepository.findTop200ByOrderByDateChangementDesc().stream().map(this::versDto).toList();
+        return affectationRepository.findTop200ByOrderByDateChangementDesc().stream()
+                .filter(a -> com.dgi.recouvrement.securite.SessionCourante.dansMonCentre(a.getContribuable())).map(this::versDto).toList();
     }
 
     // ===================== Changements par le chef de centre =====================
@@ -137,8 +141,8 @@ public class DossierFiscalService {
             throw new RegleMetierException("Un changement de régime prend effet au 1er janvier d'un exercice.");
         }
         basculerRegime(c, nouveau, effet);
-        tracer(c, "CHANGEMENT_REGIME", AffectationContribuable.CHEF_CENTRE, chef, effet, ancien, nouveau, null,
-                motif(r), pieces(r));
+        tracer(c, "CHANGEMENT_REGIME", chef, effet, ancien, nouveau, null,
+                motif(r), referenceDossier(r));
         notifier(c, "Changement de régime fiscal",
                 "Votre centre fiscal a enregistré votre passage du régime " + libelle(ancien) + " au régime "
                         + nouveau.getLibelle() + " à compter du " + LibellesFiscaux.date(effet) + ". Vos impôts à déclarer "
@@ -160,7 +164,7 @@ public class DossierFiscalService {
                         && (a.getDateFin() == null || !a.getDateFin().isBefore(debut)));
         if (dejaCouvert) throw new RegleMetierException("Le contribuable est déjà assujetti à l'impôt " + type.getCode() + " à cette date.");
         ouvrir(c, type, debut);
-        tracer(c, "AJOUT_IMPOT", AffectationContribuable.CHEF_CENTRE, chef, debut, null, null, type, motif(r), pieces(r));
+        tracer(c, "AJOUT_IMPOT", chef, debut, null, null, type, motif(r), referenceDossier(r));
         notifier(c, "Nouvel impôt à déclarer : " + type.getCode(),
                 "Votre centre fiscal a enregistré votre assujettissement à l'impôt " + type.getLibelle() + " ("
                         + type.getCode() + ") à compter du " + LibellesFiscaux.date(debut) + ".");
@@ -179,7 +183,7 @@ public class DossierFiscalService {
                 .findFirst()
                 .orElseThrow(() -> new RegleMetierException("Aucun assujettissement en cours à l'impôt " + type.getCode() + "."));
         fermer(a, fin);
-        tracer(c, "FIN_IMPOT", AffectationContribuable.CHEF_CENTRE, chef, fin, null, null, type, motif(r), pieces(r));
+        tracer(c, "FIN_IMPOT", chef, fin, null, null, type, motif(r), referenceDossier(r));
         notifier(c, "Fin de l'impôt " + type.getCode(),
                 "Votre centre fiscal a enregistré la fin de votre assujettissement à l'impôt " + type.getLibelle()
                         + " au " + LibellesFiscaux.date(fin) + ". Les périodes jusqu'à cette date restent à déclarer et à payer.");
@@ -202,8 +206,8 @@ public class DossierFiscalService {
         }
         c.setStatutContribuable(statut("CESSATION"));
         contribuableRepository.save(c);
-        tracer(c, "CESSATION", AffectationContribuable.CHEF_CENTRE, chef, cessation, c.getRegimeFiscal(), null, null,
-                motif(r), pieces(r));
+        tracer(c, "CESSATION", chef, cessation, c.getRegimeFiscal(), null, null,
+                motif(r), referenceDossier(r));
         notifier(c, "Cessation d'activité enregistrée",
                 "Votre centre fiscal a enregistré la cessation de votre activité au " + LibellesFiscaux.date(cessation)
                         + ". Aucune nouvelle obligation ne sera attendue après cette date. Les déclarations et paiements "
@@ -224,8 +228,8 @@ public class DossierFiscalService {
         c.setRegimeFiscal(regime);
         c.setStatutContribuable(statut("ACTIF"));
         contribuableRepository.save(c);
-        tracer(c, "REPRISE_ACTIVITE", AffectationContribuable.CHEF_CENTRE, chef, reprise, ancien, regime, null,
-                motif(r), pieces(r));
+        tracer(c, "REPRISE_ACTIVITE", chef, reprise, ancien, regime, null,
+                motif(r), referenceDossier(r));
         notifier(c, "Reprise d'activité enregistrée",
                 "Votre centre fiscal a enregistré la reprise de votre activité au " + LibellesFiscaux.date(reprise)
                         + ", au régime " + regime.getLibelle() + ". Impôts à déclarer : "
@@ -260,8 +264,8 @@ public class DossierFiscalService {
         basculerRegime(c, reel, effet);
         String motif = "CA " + exercice + " déclaré : " + LibellesFiscaux.montant(chiffreAffaires)
                 + ", au-dessus du seuil de " + LibellesFiscaux.montant(calculImpot.seuilChiffreAffaires());
-        tracer(c, "PASSAGE_AUTOMATIQUE_IS_IR", AffectationContribuable.AUTOMATIQUE, null, effet, ancien, reel, null,
-                motif, "Déclaration IS " + exercice);
+        tracer(c, "PASSAGE_AUTOMATIQUE_IS_IR", null, effet, ancien, reel, null,
+                motif, null);
         notifier(c, "Changement de régime : passage au régime du réel",
                 "Votre chiffre d'affaires " + exercice + " déclaré (" + LibellesFiscaux.montant(chiffreAffaires)
                         + ") dépasse le seuil de l'Impôt Synthétique (" + LibellesFiscaux.montant(calculImpot.seuilChiffreAffaires())
@@ -291,8 +295,8 @@ public class DossierFiscalService {
         contribuableRepository.save(c);
         String motif = origineCa + " : " + LibellesFiscaux.montant(caAnnuel) + ", seuil du " + attendu + " atteint ("
                 + LibellesFiscaux.montant("DGE".equals(attendu) ? rattachementCentre.seuilDge() : rattachementCentre.seuilSre()) + ")";
-        tracerCentre(c, "PASSAGE_AUTOMATIQUE_CENTRE", AffectationContribuable.AUTOMATIQUE, null, LocalDate.now(),
-                ancien, nouveau, motif, origineCa);
+        tracerCentre(c, "PASSAGE_AUTOMATIQUE_CENTRE", null, LocalDate.now(),
+                ancien, nouveau, motif, null);
         notifier(c, "Changement de centre fiscal : " + nouveau.getNom(),
                 "Votre chiffre d'affaires déclaré (" + LibellesFiscaux.montant(caAnnuel) + ") relève désormais du "
                         + nouveau.getNom() + ". Votre dossier y est transféré à compter du " + LibellesFiscaux.date(LocalDate.now())
@@ -316,8 +320,8 @@ public class DossierFiscalService {
         LocalDate effet = obligatoire(r.dateEffet(), "la date d'effet");
         c.setCentreFiscal(nouveau);
         contribuableRepository.save(c);
-        tracerCentre(c, "CHANGEMENT_CENTRE", AffectationContribuable.CHEF_CENTRE, chef, effet, ancien, nouveau,
-                motif(r), pieces(r));
+        tracerCentre(c, "CHANGEMENT_CENTRE", chef, effet, ancien, nouveau,
+                motif(r), referenceDossier(r));
         notifier(c, "Changement de centre fiscal : " + nouveau.getNom(),
                 "Votre centre fiscal a enregistré le transfert de votre dossier vers le " + nouveau.getNom()
                         + " à compter du " + LibellesFiscaux.date(effet)
@@ -325,19 +329,18 @@ public class DossierFiscalService {
         return dossier(nif);
     }
 
-    private void tracerCentre(Contribuable c, String type, String origine, AgentDgi agent, LocalDate effet,
+    private void tracerCentre(Contribuable c, String type, AgentDgi agent, LocalDate effet,
                               CentreFiscal ancien, CentreFiscal nouveau, String motif, String pieces) {
         AffectationContribuable t = new AffectationContribuable();
         t.setContribuable(c);
-        t.setTypeOperation(type);
-        t.setOrigine(origine);
+        t.setTypeOperation(typeOperation(type));
         t.setAgent(agent);
         t.setDateChangement(LocalDateTime.now());
         t.setDateEffet(effet);
         t.setAncienCentre(ancien);
         t.setNouveauCentre(nouveau);
         t.setMotif(motif);
-        t.setPiecesJustificatives(pieces);
+        t.setReferenceDossier(pieces);
         affectationRepository.save(t);
     }
 
@@ -395,12 +398,11 @@ public class DossierFiscalService {
         assujettissementRepository.save(a);
     }
 
-    private void tracer(Contribuable c, String type, String origine, AgentDgi agent, LocalDate effet,
+    private void tracer(Contribuable c, String type, AgentDgi agent, LocalDate effet,
                         RegimeFiscal ancien, RegimeFiscal nouveau, TypeImpots impot, String motif, String pieces) {
         AffectationContribuable t = new AffectationContribuable();
         t.setContribuable(c);
-        t.setTypeOperation(type);
-        t.setOrigine(origine);
+        t.setTypeOperation(typeOperation(type));
         t.setAgent(agent);
         t.setDateChangement(LocalDateTime.now());
         t.setDateEffet(effet);
@@ -408,7 +410,7 @@ public class DossierFiscalService {
         t.setNouveauRegime(nouveau);
         t.setTypeImpots(impot);
         t.setMotif(motif);
-        t.setPiecesJustificatives(pieces);
+        t.setReferenceDossier(pieces);
         affectationRepository.save(t);
     }
 
@@ -426,11 +428,12 @@ public class DossierFiscalService {
 
     /** Seul un chef de centre, et seulement pour un contribuable de son propre centre. */
     private AgentDgi chefDuCentre(OperationDossierRequest r, Contribuable c) {
-        if (r == null || r.matriculeAgent() == null || r.matriculeAgent().isBlank()) {
+        String matricule = com.dgi.recouvrement.securite.SessionCourante.matriculeAgent(r != null ? r.matriculeAgent() : null);
+        if (matricule == null || matricule.isBlank()) {
             throw new RegleMetierException("Le chef de centre qui enregistre le changement doit être identifié.");
         }
-        AgentDgi agent = agentDgiRepository.findByMatricule(r.matriculeAgent())
-                .orElseThrow(() -> new RegleMetierException("Agent introuvable : " + r.matriculeAgent()));
+        AgentDgi agent = agentDgiRepository.findByMatricule(matricule)
+                .orElseThrow(() -> new RegleMetierException("Agent introuvable : " + matricule));
         if (agent.getRoleAgent() == null || !"CHEF_CENTRE".equals(agent.getRoleAgent().getCode())) {
             throw new RegleMetierException("Seul un chef de centre peut modifier le régime ou les assujettissements.");
         }
@@ -447,11 +450,18 @@ public class DossierFiscalService {
         return r.motif().trim();
     }
 
-    private static String pieces(OperationDossierRequest r) {
-        if (r.pieces() == null || r.pieces().isBlank()) {
-            throw new RegleMetierException("Indiquez les pièces justificatives présentées par le contribuable.");
+    /** N° du dossier papier où le chef a archivé les pièces signées : le lien entre l'application et les preuves. */
+    private static String referenceDossier(OperationDossierRequest r) {
+        if (r.referenceDossier() == null || r.referenceDossier().isBlank()) {
+            throw new RegleMetierException("Indiquez le n° du dossier papier où sont archivées les pièces signées.");
         }
-        return r.pieces().trim();
+        return r.referenceDossier().trim();
+    }
+
+    private TypeOperation typeOperation(String code) {
+        return typeOperationRepository.findByCode(code)
+                .orElseThrow(() -> new IllegalStateException("Type d'opération " + code
+                        + " absent : lancer database/migration_types_operation.sql"));
     }
 
     private static <T> T obligatoire(T valeur, String nom) {
@@ -498,12 +508,14 @@ public class DossierFiscalService {
 
     private MouvementDTO versDto(AffectationContribuable t) {
         AgentDgi a = t.getAgent();
-        return new MouvementDTO(t.getId(), t.getDateChangement(), t.getTypeOperation(), t.getOrigine(), t.getDateEffet(),
+        TypeOperation type = t.getTypeOperation();
+        return new MouvementDTO(t.getId(), t.getDateChangement(), type.getCode(), type.getLibelle(),
+                type.isAutomatique() ? "AUTOMATIQUE" : "CHEF_CENTRE", t.getDateEffet(),
                 t.getContribuable().getNif(), t.getContribuable().getRaisonSociale(),
                 t.getAncienRegime() != null ? t.getAncienRegime().getCode() : null,
                 t.getNouveauRegime() != null ? t.getNouveauRegime().getCode() : null,
                 t.getTypeImpots() != null ? t.getTypeImpots().getCode() : null,
-                t.getMotif(), t.getPiecesJustificatives(),
+                t.getMotif(), t.getReferenceDossier(),
                 t.getAncienCentre() != null ? t.getAncienCentre().getNom() : null,
                 t.getNouveauCentre() != null ? t.getNouveauCentre().getNom() : null,
                 a != null ? a.getMatricule() : null, a != null ? a.getNom() + " " + a.getPrenom() : null);

@@ -19,6 +19,22 @@ public class AuthResponse {
         this.centreFiscal = centreFiscal;
     }
 
+    /** Jeton JWT à joindre à chaque requête (Authorization: Bearer ...) et sa date d'expiration (ms). */
+    private String token;
+    private Long expireLe;
+    private String centreCode;
+
+    public AuthResponse avecJeton(String token, long expireLe, String centreCode) {
+        this.token = token;
+        this.expireLe = expireLe;
+        this.centreCode = centreCode;
+        return this;
+    }
+
+    public String getToken() { return token; }
+    public Long getExpireLe() { return expireLe; }
+    public String getCentreCode() { return centreCode; }
+
     // Getters
     public String getMessage() { return message; }
     public String getNif() { return nif; }

@@ -71,12 +71,17 @@ public class DeclarationService {
 
     @Transactional
     public DeclarationResultatDTO declarerAuGuichet(DeclarationRequest r) {
-        if (r.matriculeAgent() == null || r.matriculeAgent().isBlank()) {
+        String matricule = com.dgi.recouvrement.securite.SessionCourante.matriculeAgent(r.matriculeAgent());
+        if (matricule == null || matricule.isBlank()) {
             throw new RegleMetierException("L'agent qui saisit la déclaration doit être identifié.");
         }
-        AgentDgi agent = agentDgiRepository.findByMatricule(r.matriculeAgent())
-                .orElseThrow(() -> new RegleMetierException("Agent introuvable : " + r.matriculeAgent()));
-        return declarer(contribuable(r.nif()), r, "GUICHET", agent);
+        AgentDgi agent = agentDgiRepository.findByMatricule(matricule)
+                .orElseThrow(() -> new RegleMetierException("Agent introuvable : " + matricule));
+        Contribuable c = contribuable(r.nif());
+        if (!com.dgi.recouvrement.securite.SessionCourante.dansMonCentre(c)) {
+            throw new RegleMetierException("Ce contribuable relève d'un autre centre fiscal : il doit déclarer à son centre.");
+        }
+        return declarer(c, r, "GUICHET", agent);
     }
 
     /** Bordereau à jour d'une déclaration du contribuable (remplacé s'il a expiré). */

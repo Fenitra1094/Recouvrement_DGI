@@ -4,6 +4,8 @@ import com.dgi.recouvrement.dto.*;
 import com.dgi.recouvrement.entity.*;
 import com.dgi.recouvrement.repository.*;
 import com.dgi.recouvrement.service.declaration.CalculImpot;
+import com.dgi.recouvrement.securite.JwtService;
+import com.dgi.recouvrement.securite.Utilisateur;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -27,6 +29,7 @@ public class AuthService {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private CalculImpot calculImpot;
     @Autowired private com.dgi.recouvrement.service.declaration.RattachementCentre rattachementCentre;
+    @Autowired private JwtService jwtService;
 
     // --- CONTRIBUABLE ---
     @Transactional
@@ -115,6 +118,7 @@ public class AuthService {
         String regimeLibelle = contribuable.getRegimeFiscal() != null ? contribuable.getRegimeFiscal().getLibelle() : "NON_DEFINI";
         String centreNom = contribuable.getCentreFiscal() != null ? contribuable.getCentreFiscal().getNom() : "NON_DEFINI";
 
+        JwtService.Jeton jeton = jwtService.creer(new Utilisateur(Utilisateur.CONTRIBUABLE, contribuable.getNif(), "CONTRIBUABLE", null));
         return new AuthResponse(
                 "Connexion réussie",
                 contribuable.getNif(),
@@ -123,7 +127,7 @@ public class AuthService {
                 "ROLE_CONTRIBUABLE",
                 regimeLibelle,
                 centreNom
-        );
+        ).avecJeton(jeton.valeur(), jeton.expireLe(), null);
     }
 
     // --- AGENT DGI ---
@@ -135,7 +139,12 @@ public class AuthService {
         if (!passwordEncoder.matches(req.getMotDePasse(), agent.getMotDePasse())) {
             throw new RuntimeException("Identifiants incorrects.");
         }
-        return new AuthResponse("Connexion Agent réussie", agent.getMatricule(), agent.getEmail(), agent.getNom() + " " + agent.getPrenom(), "ROLE_" + agent.getRoleAgent().getCode(), "DGI", agent.getCentreFiscal().getNom());
+        if (Boolean.FALSE.equals(agent.getActif())) throw new RuntimeException("Ce compte agent est désactivé.");
+        String centreCode = agent.getCentreFiscal() != null ? agent.getCentreFiscal().getCode() : null;
+        JwtService.Jeton jeton = jwtService.creer(new Utilisateur(Utilisateur.AGENT, agent.getMatricule(),
+                agent.getRoleAgent().getCode(), centreCode));
+        return new AuthResponse("Connexion Agent réussie", agent.getMatricule(), agent.getEmail(), agent.getNom() + " " + agent.getPrenom(), "ROLE_" + agent.getRoleAgent().getCode(), "DGI", agent.getCentreFiscal().getNom())
+                .avecJeton(jeton.valeur(), jeton.expireLe(), centreCode);
     }
 
     //Enregistrement Agent DGI 
